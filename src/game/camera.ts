@@ -49,6 +49,11 @@ export class View {
     if (this.glide) this.x = x0;
   }
 
+  /** Glide to a place, unless the player is looking around by hand. */
+  goTo(x: number): void {
+    if (this.auto) this.glide = { x0: this.x, x1: x, t: 0.45, dur: 0.8 };
+  }
+
   pan(dx: number, dy: number): void {
     this.glide = undefined;
     this.auto = false;

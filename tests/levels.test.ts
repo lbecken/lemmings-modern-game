@@ -18,6 +18,11 @@ describe.each(LEVELS.map((l) => [l.id, l] as const))('%s', (id, def) => {
   it('cannot be won by doing nothing', () => {
     expect(runScript(def, [], 3000).timeline.world.saved).toBeLessThan(def.need);
   });
+  if (def.turns)
+    it('needs time to be turned back', () => {
+      const cues = (SOLUTIONS[id] ?? []).filter((c) => c.job !== 'turnback');
+      expect(runScript(def, cues, 3000).timeline.world.saved).toBeLessThan(def.need);
+    });
   it('replays from its command list alone', () => {
     const again = new Timeline(new World(def), timeline.commands);
     while (!again.world.over && again.tick < 6000) again.step();

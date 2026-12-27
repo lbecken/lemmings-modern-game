@@ -43,4 +43,35 @@ export const SOLUTIONS: Record<string, Cue[]> = {
     { id: 0, job: 'bouncer', x: 203, dir: 1 },
     { id: 1, job: 'beacon', state: 'flight' },
   ],
+  'yester-1': [
+    { id: 0, job: 'popper', x: 315, dir: 1 },
+    { id: 0, job: 'turnback', t: 620 },
+  ],
+  'yester-2': [
+    { id: 0, job: 'beacon', x: 282, dir: -1, y: [170, 174] },
+    { id: 1, job: 'beacon', x: 376, dir: 1, y: [198, 202] },
+    { id: 0, job: 'recall', t: 760 },
+    { id: 1, job: 'recall', t: 1020 },
+  ],
+  'yester-3': [
+    { id: 0, job: 'beacon', x: 254, dir: 1 },
+    { id: 0, job: 'turnback', t: 700 },
+  ],
+  'yester-4': [
+    { id: 1, job: 'beacon', x: 208, dir: 1 },
+    { id: 0, job: 'bridger', x: 316, dir: 1 },
+    { id: 0, job: 'turnback', t: 760 },
+  ],
+  'yester-5': [
+    { id: 0, job: 'drifter' },
+    { id: 0, job: 'delver', x: 160, dir: -1 },
+    { id: 0, job: 'bridger', x: 116, dir: 1, y: [186, 192] },
+    { id: 0, job: 'turnback', t: 1000 },
+  ],
+  'yester-6': [
+    { id: 0, job: 'beacon', x: 200, dir: 1 },
+    { id: 0, job: 'turnback', t: 700 },
+    { id: 0, job: 'beacon', x: 274, dir: 1, t: 800 },
+    { id: 0, job: 'turnback', t: 1400 },
+  ],
 };

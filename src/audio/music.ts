@@ -5,6 +5,7 @@ export const freq = (midi: number) => 440 * 2 ** ((midi - 69) / 12);
 /** A melody or bass step: scale step, or null to rest. */
 type Line = (number | null)[];
 const _ = null;
+const mirror = <T>(half: T[]): T[] => [...half, ...half.slice().reverse()];
 
 export interface Score {
   bpm: number;
@@ -19,11 +20,11 @@ export interface Score {
   bass: Line;
   /** How far off-beat eighths lean, 0 to 0.33. */
   swing: number;
-  lead: 'kalimba' | 'reed' | 'glass';
-  drum: 'wood' | 'clay' | 'drip';
+  lead: 'kalimba' | 'reed' | 'glass' | 'box';
+  drum: 'wood' | 'clay' | 'drip' | 'clock';
 }
 
-/** Three original pieces, written for this game. */
+/** Four original pieces, written for this game. */
 export const SCORES: Record<WorldId, Score> = {
   // A bouncy walk through wet leaves.
   fern: {
@@ -66,6 +67,14 @@ export const SCORES: Record<WorldId, Score> = {
       _, 13, _, _, 11, _, _, _, _, _, 12, _, _, 10, _, _, _, 9, _, _, 11, _, _, _, _, _, 8, _, 11, _, _, _,
     ],
     bass: [0, _, _, _, _, _, 0, _, 1, _, _, _, _, _, 1, _, -2, _, _, _, _, _, -2, _, 0, _, _, _, 4, _, _, _, 2, _, _, _, _, _, 2, _, 1, _, _, _, _, _, 1, _, -2, _, _, _, _, _, -2, _, -3, _, _, _, 1, _, _, _],
+  },
+  // A music box that turns round halfway: every part is the same played backwards.
+  yester: {
+    bpm: 96, root: 50, scale: [0, 2, 3, 5, 7, 10], swing: 0, lead: 'box', drum: 'clock',
+    chords: mirror([[0, 2, 4], [-1, 1, 3], [2, 4, 5], [0, 2, 4]]),
+    tune: mirror<number | null>([4, _, 2, 4, _, 6, _, 4, 5, _, 3, 1, _, 3, _, _, 4, _, 5, 8, _, 7, 5, _, 6, _, _, 4, 2, _, _, _]),
+    answer: mirror<number | null>([_, _, _, _, _, _, 8, _, _, 9, _, _, 7, _, _, _, _, _, _, _, 10, _, _, 8, _, _, 10, _, _, _, 12, _]),
+    bass: mirror<number | null>([0, _, _, 4, _, _, 0, _, -1, _, _, 3, _, _, -1, _, 2, _, _, 4, _, _, 2, _, 0, _, _, 4, _, 2, 1, _]),
   },
 };
 
@@ -225,6 +234,12 @@ export class Music {
       this.pluck(part, f, t, vel * 1.25, dur * 1.3);
       return this.pluck(part, f * 2, t, vel * 0.25, dur * 0.6);
     }
+    if (this.score.lead === 'box') {
+      // A steel comb: bright, thin and quickly gone.
+      this.pluck(part, f * 2, t, vel * 0.8, dur * 1.9);
+      this.osc('sine', f * 11.2, t, 0.06, this.env(part, t, 0.05 * vel, 0.001, 0.05));
+      return;
+    }
     if (this.score.lead === 'glass') {
       const g = this.env(part, t, 0.28 * vel, 0.02, dur * 2.2);
       const o = this.osc('sine', f, t, dur * 2.2, g);
@@ -288,6 +303,11 @@ export class Music {
       if (beat === 4 || fill) this.shake(t, 0.34, 1900, 0.09);
       this.shake(t + e / 2, 0.05, 7200, 0.04);
       this.shake(t, 0.08, 7200, 0.04);
+    } else if (this.score.drum === 'clock') {
+      if (beat % 2 === 0) this.hit(beat % 4 ? 1500 : 2150, beat % 4 ? 1150 : 1600, t, 0.045, 0.3);
+      if (beat === 0) this.hit(98, 46, t, 0.34, 0.44);
+      if (beat === 4 && bar % 2) this.hit(98, 46, t, 0.24, 0.26);
+      if (fill) this.shake(t, 0.12, 5200, 0.05);
     } else {
       if (beat === 0) this.hit(92, 42, t, 0.4, 0.42);
       if (beat === 5 || (bar % 2 && beat === 3)) this.hit(900 + bar * 60, 1500 + bar * 60, t, 0.06, 0.12);

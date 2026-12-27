@@ -37,7 +37,10 @@ export interface Scene {
   beacons: { x: number; y: number }[];
   water: Rect[];
   updrafts: Rect[];
+  dark: Rect[];
   flash: number;
+  /** Just after time was turned back: 1, fading to 0. */
+  turned: number;
   /** Fill each batch when its turn comes, back to front. */
   behind(): void;
   front(): void;
@@ -65,7 +68,7 @@ export class Renderer {
   private layers = new Map<WorldId, WebGLTexture[]>();
   private world: WorldId = 'fern';
   private paper: WebGLTexture;
-  private p: Record<'sky' | 'blur' | 'terrain' | 'water' | 'air' | 'light' | 'down' | 'up' | 'final', Program>;
+  private p: Record<'sky' | 'blur' | 'terrain' | 'water' | 'air' | 'dark' | 'light' | 'down' | 'up' | 'final', Program>;
 
   constructor(readonly canvas: HTMLCanvasElement) {
     const gl = canvas.getContext('webgl2', { antialias: false, alpha: false, powerPreference: 'high-performance' });
@@ -87,6 +90,7 @@ export class Renderer {
       terrain: program(gl, FIELD, GLOW + TERRAIN),
       water: program(gl, FIELD, GLOW + WATER),
       air: program(gl, FIELD, AIR),
+      dark: program(gl, FIELD, GLOW + DARK),
       light: program(gl, `layout(location=0) in float unused; uniform vec4 uView, uG; uniform float uR; out vec2 vP;
         void main(){ vec2 c = vec2(gl_VertexID & 1, gl_VertexID >> 1) * 2.0 - 1.0; vP = c; gl_Position = vec4((uG.xy + c * uR - uView.xy) * uView.zw, 0, 1); }`.replace('layout(location=0) in float unused; ', ''),
         'in vec2 vP; uniform vec3 uC; out vec4 o; void main(){ float d = max(0.0, 1.0 - dot(vP, vP)); o = vec4(uC * d * d, 1); }'),
@@ -194,7 +198,8 @@ export class Renderer {
     return [c.x, c.y, (2 * c.zoom) / this.canvas.width, (-2 * c.zoom) / this.canvas.height];
   }
   ambientOf(dawn: number): RGB {
-    return [0.8 + dawn * 0.3, 0.74 + dawn * 0.32, 0.84 + dawn * 0.18];
+    const k = 1 - 0.55 * (this.theme.night ?? 0) * (1 - dawn);
+    return [(0.8 + dawn * 0.3) * k, (0.74 + dawn * 0.32) * k, (0.84 + dawn * 0.18) * k];
   }
 
   render(s: Scene): void {
@@ -229,6 +234,7 @@ export class Renderer {
     p.sky.f('uCam', s.cam.x, s.cam.y);
     p.sky.f('uSpan', canvas.width / s.cam.zoom, canvas.height / s.cam.zoom);
     p.sky.f('uDawn', s.dawn);
+    p.sky.f('uNight', (c.night ?? 0) * (1 - s.dawn));
     p.sky.f('uGlow', ...hex(c.glow));
     p.sky.f('uSky', ...hex(c.sky));
     c.layers.forEach((l, i) => p.sky.f(`uC${i}`, ...hex(l)));
@@ -286,6 +292,17 @@ export class Renderer {
       this.quad();
     }
 
+    // Darkness hangs in front of everything and gives way to light, big or small.
+    for (const r of s.dark) {
+      field(p.dark, { x: r.x - 8, y: r.y - 50, w: r.w + 16, h: h - r.y + 250 });
+      p.dark.tex('uLight', 0, this.light.tex);
+      p.dark.tex('uPaper', 1, this.paper);
+      p.dark.f('uZone', r.x, r.y, r.w, r.h);
+      p.dark.fv('uBeacon', 3, lights);
+      gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+      this.quad();
+    }
+
     s.sparks();
     this.propBatch.flush(view, ambient, this.light.tex, true);
 
@@ -318,6 +335,7 @@ export class Renderer {
     p.final.tex('uScene', 0, this.scene.tex);
     p.final.tex('uBloom', 1, this.bloom[0]!.tex);
     p.final.f('uFlash', s.flash);
+    p.final.f('uTurned', s.turned);
     p.final.f('uDawn', s.dawn);
     this.quad();
   }
@@ -327,7 +345,7 @@ export class Renderer {
 const GLOW = 'vec3 glow(sampler2D t, vec2 p){ return 1.25 * (1.0 - exp(-texture(t, p).rgb * .95)); }\n';
 
 const SKY = `in vec2 vUv; out vec4 o;
-uniform sampler2D uL0, uL1, uL2, uPaper, uLight; uniform vec2 uCam, uSpan; uniform float uDawn;
+uniform sampler2D uL0, uL1, uL2, uPaper, uLight; uniform vec2 uCam, uSpan; uniform float uDawn, uNight;
 uniform vec3 uGlow, uSky, uC0, uC1, uC2;
 // Each sheet drops a soft shadow on the one behind it: read a blurred mip, shifted.
 vec3 sheet(vec3 col, sampler2D t, vec2 cell, float par, vec3 tone, float size){
@@ -351,7 +369,8 @@ void main(){
   col = sheet(col, uL1, cell, .28, uC1, 1.12);
   col = sheet(col, uL2, cell, .5, uC2, 1.24);
   vec3 lamp = glow(uLight, vUv);
-  o = vec4(col * (back + lamp * .42), 1);
+  col = mix(col, col * vec3(.42, .50, .72), uNight * 1.35);
+  o = vec4(col * (back + lamp * (.42 + uNight * .9)), 1);
 }`;
 
 const BLUR = `in vec2 vUv; out vec4 o; uniform sampler2D uTex; uniform vec2 uStep; uniform int uFirst;
@@ -478,6 +497,28 @@ void main(){
   o = vec4(uColor * (s * .5 + .11) * side, (s * .3 + .05) * side);
 }`;
 
+const DARK = `in vec2 vCell; in vec2 vScreen; out vec4 o;
+uniform sampler2D uLight, uPaper; uniform vec4 uZone; uniform vec3 uBeacon[8]; uniform float uTime;
+void main(){
+  // A heavy curtain: pleated, frayed at the sides, thinning out towards the top.
+  float fray = (texture(uPaper, vCell * vec2(.004, .013)).r - .5) * 5.0 + sin(vCell.y * .09 + uTime * .6) * .7;
+  float side = min(vCell.x - uZone.x, uZone.x + uZone.z - vCell.x);
+  float cover = smoothstep(-1.6, 1.6, side + fray * .5) * smoothstep(-46.0, 14.0, vCell.y - uZone.y);
+  cover *= 1.0 - .35 * smoothstep(uZone.y + uZone.w + 10.0, uZone.y + uZone.w + 90.0, vCell.y);
+  float bright = 0.0, rim = 0.0;
+  for (int i = 0; i < 8; i++) if (uBeacon[i].z > 0.0) {
+    float d = distance(vCell, uBeacon[i].xy) - uBeacon[i].z;
+    bright = max(bright, smoothstep(2.5, -3.5, d));
+    rim = max(rim, smoothstep(3.0, 0.0, abs(d + .5)));
+  }
+  float near = dot(glow(uLight, vScreen), vec3(.4));
+  float a = cover * (1.0 - .97 * bright) * (1.0 - .9 * smoothstep(.03, .55, near)) * .85;
+  float pleat = sin(vCell.x * .42 + sin(vCell.y * .025) * 1.6);
+  vec3 col = vec3(.050, .052, .125) * (1.0 + .45 * pleat) + .03 * smoothstep(3.0, 0.0, abs(side + fray * .5 - 1.5));
+  rim *= cover * (1.0 - smoothstep(.2, 1.0, bright * .5));
+  o = vec4(col * a + vec3(1.0, .80, .50) * rim * .16, a);
+}`;
+
 const DOWN = `in vec2 vUv; out vec4 o; uniform sampler2D uTex; uniform vec2 uPx; uniform float uCut;
 void main(){ vec3 s = vec3(0);
   for (int i = 0; i < 4; i++) s += texture(uTex, vUv + (vec2(float(i & 1), float(i >> 1)) * 2.0 - 1.0) * uPx).rgb;
@@ -488,9 +529,13 @@ const UP = `in vec2 vUv; out vec4 o; uniform sampler2D uTex; uniform vec2 uPx;
 void main(){ vec3 s = texture(uTex, vUv).rgb * 4.0;
   for (int i = -1; i <= 1; i++) for (int j = -1; j <= 1; j++) if (i != 0 || j != 0) s += texture(uTex, vUv + vec2(float(i), float(j)) * uPx * 1.2).rgb * (i * j == 0 ? 2.0 : 1.0);
   o = vec4(s / 16.0 * .85, 1); }`;
-const FINAL = `in vec2 vUv; out vec4 o; uniform sampler2D uScene, uBloom; uniform float uFlash, uDawn;
+const FINAL = `in vec2 vUv; out vec4 o; uniform sampler2D uScene, uBloom; uniform float uFlash, uDawn, uTurned;
 void main(){
-  vec3 c = texture(uScene, vUv).rgb + texture(uBloom, vUv).rgb * .42;
+  // Turning back: rings run inwards and the colour drains to an old photograph.
+  vec2 mid = vUv - .5;
+  vec2 at = vUv + mid * sin(length(mid) * 30.0 + uTurned * 22.0) * .03 * uTurned * uTurned;
+  vec3 c = texture(uScene, at).rgb + texture(uBloom, at).rgb * .42;
+  c = mix(c, vec3(1.06, .95, .76) * dot(c, vec3(.3, .55, .15)), .8 * uTurned);
   c += uFlash * vec3(1.0, .93, .8);
   c = mix(c, c * c * (3.0 - 2.0 * min(c, 1.0)), .22);
   c = c / (1.0 + max(max(c.r, max(c.g, c.b)) - .82, 0.0) * .75);

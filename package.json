@@ -10,7 +10,8 @@
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "levels": "vite-node tools/levels.ts"
+    "levels": "vite-node tools/levels.ts",
+    "luck": "vite-node tools/luck.ts"
   },
   "devDependencies": {
     "@fontsource/mochiy-pop-one": "^6.0.0",

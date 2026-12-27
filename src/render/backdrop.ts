@@ -44,6 +44,57 @@ function ridge(g: Ctx, base: number, amp: number, rnd: () => number, sharp = fal
   g.fill();
 }
 
+/** Cut a shape out of the sheet, so the ones behind show through. */
+const cut = (g: Ctx, f: () => void) => {
+  g.save();
+  g.globalCompositeOperation = 'destination-out';
+  f();
+  g.restore();
+};
+
+function dial(g: Ctx, x: number, y: number, r: number, hour: number): void {
+  g.beginPath();
+  g.arc(x, y, r, 0, 7);
+  g.fill();
+  cut(g, () => {
+    g.lineCap = 'round';
+    for (let i = 0; i < 12; i++) {
+      const a = (i / 12) * Math.PI * 2;
+      g.lineWidth = i % 3 ? r * 0.035 : r * 0.075;
+      g.beginPath();
+      g.moveTo(x + Math.cos(a) * r * (i % 3 ? 0.8 : 0.72), y + Math.sin(a) * r * (i % 3 ? 0.8 : 0.72));
+      g.lineTo(x + Math.cos(a) * r * 0.87, y + Math.sin(a) * r * 0.87);
+      g.stroke();
+    }
+    for (const [a, l, w] of [[hour, 0.42, 0.085], [hour * 12, 0.66, 0.055]] as const) {
+      g.lineWidth = r * w;
+      g.beginPath();
+      g.moveTo(x, y);
+      g.lineTo(x + Math.sin(a) * r * l, y - Math.cos(a) * r * l);
+      g.stroke();
+    }
+  });
+}
+
+function cog(g: Ctx, x: number, y: number, r: number, teeth: number, turn: number): void {
+  g.beginPath();
+  for (let i = 0; i < teeth * 4; i++) {
+    const a = turn + ((i - 0.5) / (teeth * 4)) * Math.PI * 2;
+    const d = i % 4 < 2 ? r : r * 0.82;
+    g.lineTo(x + Math.cos(a) * d, y + Math.sin(a) * d);
+  }
+  g.closePath();
+  g.fill();
+  cut(g, () => {
+    for (let i = 0; i < 5; i++) {
+      const a = turn + (i / 5) * Math.PI * 2;
+      g.beginPath();
+      g.arc(x + Math.cos(a) * r * 0.46, y + Math.sin(a) * r * 0.46, r * 0.17, 0, 7);
+      g.fill();
+    }
+  });
+}
+
 function frond(g: Ctx, x: number, y: number, len: number, bend: number): void {
   const n = 16;
   for (let i = 1; i < n; i++) {
@@ -176,6 +227,78 @@ const PAINT: Record<WorldId, ((g: Ctx, rnd: () => number) => void)[]> = {
           g.roundRect(x + w * 1.7, 480 - h * 0.86, w * 0.8, h * 0.4, w / 2);
           g.roundRect(x + w * 0.4, 480 - h * 0.54, w * 2, w * 0.8, w / 3);
           g.fill();
+        });
+      }
+    },
+  ],
+  // A town of clocks, asleep.
+  yester: [
+    (g, r) => {
+      ridge(g, 390, 26, r);
+      for (let i = 0; i < 4; i++) {
+        const x = 90 + i * 256 + r() * 60;
+        const y = 150 + r() * 90;
+        const size = 52 + r() * 40;
+        const hour = r() * 6.28;
+        wrap(g, () => {
+          g.fillRect(x - size * 0.5, y, size, H);
+          g.beginPath();
+          g.moveTo(x - size * 0.72, y - size * 0.6);
+          g.lineTo(x, y - size * 2);
+          g.lineTo(x + size * 0.72, y - size * 0.6);
+          g.fill();
+          dial(g, x, y, size, hour);
+        });
+      }
+    },
+    (g, r) => {
+      ridge(g, 452, 12, r);
+      for (let i = 0; i < 9; i++) {
+        const x = i * 114 + r() * 34;
+        const w = 74 + r() * 50;
+        const top = 300 + r() * 90;
+        const peak = 46 + r() * 50;
+        const round = r() > 0.5;
+        wrap(g, () => {
+          g.fillRect(x, top, w, H);
+          g.fillRect(x + w * 0.68, top - peak * 0.9, 11, peak);
+          g.beginPath();
+          g.moveTo(x - 9, top + 2);
+          g.quadraticCurveTo(x + w * 0.36, top - peak * 0.4, x + w / 2, top - peak);
+          g.quadraticCurveTo(x + w * 0.64, top - peak * 0.4, x + w + 9, top + 2);
+          g.fill();
+          cut(g, () => {
+            g.beginPath();
+            if (round) g.arc(x + w / 2, top - peak * 0.22, 7, 0, 7);
+            for (const k of [0.27, 0.73]) g.roundRect(x + w * k - 6, top + 26, 12, 19, 6);
+            g.fill();
+          });
+        });
+      }
+    },
+    (g, r) => {
+      ridge(g, 474, 12, r);
+      for (let i = 0; i < 6; i++) {
+        const x = i * 176 + r() * 60;
+        const size = 34 + r() * 44;
+        const teeth = 9 + Math.floor(r() * 6);
+        const turn = r() * 6;
+        wrap(g, () => cog(g, x, 482 - size * 0.2, size, teeth, turn));
+      }
+      // Pendulums, all caught at a different moment of their swing.
+      for (let i = 0; i < 7; i++) {
+        const x = i * 146 + r() * 50;
+        const len = 50 + r() * 90;
+        const a = (r() - 0.5) * 0.7;
+        wrap(g, () => {
+          g.save();
+          g.translate(x, -6);
+          g.rotate(a);
+          g.fillRect(-1.6, 0, 3.2, len);
+          g.beginPath();
+          g.arc(0, len + 9, 12, 0, 7);
+          g.fill();
+          g.restore();
         });
       }
     },

@@ -30,7 +30,7 @@ export interface GameEvents {
   frame(): void;
 }
 
-const DEMOS = ['fern-3', 'kiln-1', 'glimmer-3', 'fern-1', 'kiln-4', 'glimmer-1'];
+const DEMOS = ['fern-3', 'yester-3', 'kiln-1', 'glimmer-3', 'fern-1', 'yester-4', 'kiln-4', 'glimmer-1'];
 
 /** One running level: ties the simulation to picture, sound, time controls and the pointer. */
 export class Game {
@@ -47,6 +47,8 @@ export class Game {
   /** A dialog is open: hold time without changing the player's own pause. */
   held = false;
   speed = 1;
+  /** The player has undone something in this run, by rewinding. Turning back is a move and does not count. */
+  rewound = false;
   hover: number | null = null;
   private ghost: Preview | null = null;
   private ghostKey = '';
@@ -83,6 +85,7 @@ export class Game {
   load(id: string, mode: Mode = 'play'): void {
     this.def = levelById(id) ?? LEVELS[0]!;
     this.mode = mode;
+    this.rewound = false;
     this.script = mode === 'demo' ? new Player(SOLUTIONS[id] ?? []) : undefined;
     this.begin(new Timeline(new World(this.def)));
     this.view.bias = mode === 'demo' && this.canvas.clientWidth > 700 ? 0.2 : 0;
@@ -104,6 +107,7 @@ export class Game {
     this.rewinding = 0;
   }
   restart(): void {
+    this.rewound = false;
     const auto = this.view.auto;
     this.begin(new Timeline(new World(this.def)));
     this.view.auto = auto;
@@ -188,6 +192,14 @@ export class Game {
     this.on.jobChanged?.();
     return true;
   }
+  /** Everyone starts over. The ground keeps its changes and this run stays on as an echo. */
+  turnBack(): void {
+    if (this.mode !== 'play') return;
+    if (!this.issue({ kind: 'turnback' })) return this.sound.ui('no');
+    this.hover = null;
+    this.acc = 0;
+    this.view.goTo(this.def.hatches[0]!.x);
+  }
   private emit(e: Parameters<Stage['event']>[0]): void {
     this.stage.event(e);
     if (this.mode !== 'demo') this.sound.event(e);
@@ -208,6 +220,7 @@ export class Game {
     this.rewinding = on && this.mode !== 'demo' ? 1 : 0;
   }
   seek(tick: number): void {
+    if (this.mode === 'play' && Math.round(tick) < this.timeline.tick) this.rewound = true;
     this.timeline.seek(Math.round(tick));
     this.endAt = 0;
     this.acc = 0;
@@ -301,7 +314,7 @@ export class Game {
     if (this.mode === 'demo') return this.nextDemo();
     const w = this.world;
     const toy = this.def.par > 99;
-    const medals = !w.won || toy ? 0 : 1 | (w.saved >= this.def.best ? 2 : 0) | (w.used <= this.def.par ? 4 : 0);
+    const medals = !w.won || toy ? 0 : 1 | (w.saved >= this.def.best ? 2 : 0) | (w.used <= this.def.par ? 4 : 0) | (this.rewound ? 0 : 8);
     const fresh = this.mode === 'play' && medals ? save.award(this.def.id, medals) : 0;
     this.on.finished?.({ won: w.won, saved: w.saved, used: w.used, medals, fresh });
   }

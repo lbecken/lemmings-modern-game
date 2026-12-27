@@ -192,7 +192,7 @@ function wick(glass: Ctx, ink: Ctx, p: Pose): void {
 
 export type Anim =
   | 'walk' | 'fall' | 'drift' | 'flight' | 'climb' | 'hoist' | 'beacon' | 'bouncer' | 'sproing'
-  | 'bridge' | 'shrug' | 'tunnel' | 'carve' | 'delve' | 'fuse' | 'home' | 'splat' | 'sink';
+  | 'bridge' | 'shrug' | 'wait' | 'tunnel' | 'carve' | 'delve' | 'fuse' | 'home' | 'splat' | 'sink';
 
 const s = Math.sin;
 const c = Math.cos;
@@ -245,6 +245,14 @@ const ANIMS: Record<Anim, [frames: number, pose: (k: number) => Pose]> = {
   shrug: [8, (k) => {
     const up = s(k * Math.PI);
     return { y: -7 - 0.5 * up, eyes: up > 0.4 ? 'up' : 'open', rot: -0.14 * up, hands: [[-4.8, -5.4 - 3 * up], [4.8, -5.4 - 3 * up]] };
+  }],
+  // Sitting in the dark, hugging its knees, looking about for a light.
+  wait: [12, (k) => {
+    const shiver = 0.09 * s(k * TAU * 6);
+    return {
+      x: -0.6 + shiver, y: -4.7, ry: 3.6, rx: 4.1, rot: -0.08, dim: 0.42, eyes: k < 0.4 ? 'wide' : k < 0.5 ? 'shut' : k < 0.85 ? 'up' : 'shut',
+      feet: [[2.6, 0], [4.2, 0]], hands: [[3.2, -2.6], [4, -2.9]],
+    };
   }],
   tunnel: [8, (k) => {
     const a = -1.15 + 1.7 * Math.pow(s(k * Math.PI), 2);

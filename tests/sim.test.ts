@@ -142,3 +142,127 @@ describe('time', () => {
     expect(tl.world.terrain.get(60, 151)).toBe(Mat.Earth);
   });
 });
+
+describe('turning back', () => {
+  const twice = (over: Partial<LevelDef> = {}) => start({ count: 2, need: 2, turns: 2, ...over });
+
+  it('returns everyone to the hatch, keeps the ground and does not refund orders', () => {
+    const tl = twice();
+    tl.issue({ kind: 'assign', id: 0, job: 'bridger' });
+    until(tl, () => tl.world.wicks[0]!.state === 'shrug');
+    const ground = tl.world.terrain.hash();
+    expect(tl.issue({ kind: 'turnback' })).toBe(true);
+    const w = tl.world;
+    expect([w.out, w.saved, w.lost, w.spawned, w.turns, w.used, w.jobs.bridger]).toEqual([0, 0, 0, 0, 1, 2, 8]);
+    expect(w.terrain.hash()).toBe(ground);
+  });
+  it('brings back the lost, so a popper can still get home', () => {
+    const tl = twice({ count: 1, need: 1 });
+    tl.issue({ kind: 'assign', id: 0, job: 'popper' });
+    until(tl, () => tl.world.stranded);
+    for (let i = 0; i < 200; i++) tl.step();
+    expect(tl.world.over).toBe(false);
+    tl.issue({ kind: 'turnback' });
+    until(tl, () => tl.world.over);
+    expect(tl.world.won).toBe(true);
+  });
+  it('replays the last run as an echo, step for step, until that run ended', () => {
+    const tl = twice();
+    const seen: string[] = [];
+    const first = new Timeline(new World(tl.world.def));
+    while (first.tick < 150) {
+      first.step();
+      seen.push(first.world.wicks.map((w) => `${w.id}:${w.x},${w.y}`).join());
+    }
+    first.issue({ kind: 'turnback' });
+    for (const was of seen) {
+      first.step();
+      expect(first.world.ghosts.map((w) => `${w.id}:${w.x},${w.y}`).join()).toBe(was);
+    }
+    first.step();
+    expect(first.world.ghosts).toEqual([]);
+  });
+  it('an echo of a beacon shines but does not block', () => {
+    const tl = twice({ terrain: [{ kind: 'rect', x: 0, y: 150, w: 90, h: 50 }, { kind: 'rect', x: 90, y: 150, w: 60, h: 50, mat: Mat.Glimmer }, { kind: 'rect', x: 150, y: 150, w: 250, h: 50 }] });
+    until(tl, () => tl.world.wicks[0]!.x === 80);
+    tl.issue({ kind: 'assign', id: 0, job: 'beacon' });
+    for (let i = 0; i < 400; i++) tl.step();
+    expect(tl.world.saved).toBe(0);
+    tl.issue({ kind: 'turnback' });
+    until(tl, () => tl.world.over);
+    expect(tl.world.saved).toBe(2);
+  });
+  it('can be rewound like any other order, and seeks to the same world', () => {
+    const tl = twice();
+    for (let i = 0; i < 100; i++) tl.step();
+    const before = tl.world.hash();
+    const t = tl.tick;
+    tl.issue({ kind: 'turnback' });
+    for (let i = 0; i < 130; i++) tl.step();
+    const after = tl.world.hash();
+    const ghosts = JSON.stringify(tl.world.ghosts);
+    tl.seek(t - 1);
+    expect(tl.world.turns).toBe(2);
+    tl.step();
+    expect(tl.world.hash()).toBe(before);
+    tl.seek(t + 130);
+    expect(tl.world.hash()).toBe(after);
+    expect(JSON.stringify(tl.world.ghosts)).toBe(ghosts);
+  });
+  it('previews and copies never write into the recorded run', () => {
+    const tl = twice();
+    for (let i = 0; i < 60; i++) {
+      preview(tl.world, 0, 'bridger', 40);
+      const fork = tl.world.clone();
+      fork.apply({ t: fork.tick, kind: 'assign', id: 0, job: 'delver' });
+      for (let k = 0; k < 5; k++) fork.step();
+      tl.step();
+    }
+    const x = tl.world.wicks[0]!.x;
+    const age = tl.world.age;
+    tl.issue({ kind: 'turnback' });
+    while (tl.world.age < age) tl.step();
+    expect(tl.world.ghosts[0]).toMatchObject({ x, state: 'walk' });
+  });
+});
+
+describe('the dark', () => {
+  const night = (over: Partial<LevelDef> = {}) => start({ dark: [{ x: 120, y: 60, w: 60, h: 90 }], ...over });
+
+  it('turns walkers round, and a bright light lets them through', () => {
+    const tl = night();
+    until(tl, () => tl.world.wicks[0]!.dir === -1);
+    expect(tl.world.wicks[0]!.x).toBe(119);
+    const lit = night({ lamps: [{ x: 150, y: 120 }] });
+    until(lit, () => lit.world.over);
+    expect(lit.world.saved).toBe(1);
+  });
+  it('does not stop anyone at work', () => {
+    const tl = night();
+    until(tl, () => tl.world.wicks[0]!.x === 110);
+    tl.issue({ kind: 'assign', id: 0, job: 'bridger' });
+    until(tl, () => tl.world.wicks[0]!.x > 130);
+  });
+  it('makes them sit when the light goes, and go on when it returns', () => {
+    const tl = night({ count: 2, need: 2 });
+    until(tl, () => tl.world.wicks[1]?.state === 'walk' && tl.world.wicks[0]!.dir === -1 && tl.world.wicks[0]!.x > tl.world.wicks[1]!.x && tl.world.wicks[1]!.x > 100);
+    tl.issue({ kind: 'assign', id: 1, job: 'beacon' });
+    until(tl, () => tl.world.wicks[0]!.x === 140);
+    tl.issue({ kind: 'recall', id: 1 });
+    until(tl, () => tl.world.wicks[0]!.state === 'wait', 5);
+    for (let i = 0; i < 50; i++) tl.step();
+    expect(tl.world.wicks[0]!.x).toBe(140);
+    until(tl, () => tl.world.wicks[1]!.dir === 1 && tl.world.wicks[1]!.x === 110);
+    tl.issue({ kind: 'assign', id: 1, job: 'beacon' });
+    until(tl, () => tl.world.wicks[0]!.state === 'walk', 5);
+  });
+  it('ends the level when nobody can bring a light any more', () => {
+    const tl = start({ jobs: { beacon: 1 }, dark: [{ x: 45, y: 60, w: 200, h: 90 }], count: 1 });
+    until(tl, () => tl.world.wicks[0]!.state === 'wait');
+    for (let i = 0; i < 100; i++) tl.step();
+    expect(tl.world.over).toBe(false);
+    tl.issue({ kind: 'assign', id: 0, job: 'beacon' });
+    until(tl, () => tl.world.over);
+    expect(tl.world.won).toBe(false);
+  });
+});

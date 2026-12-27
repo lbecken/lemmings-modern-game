@@ -186,6 +186,49 @@ const DECOR: Record<WorldId, [w: number, h: number, draw: (k: Ctx, glass: Ctx) =
     }],
     [10, 7, (k) => { fill(k, '#dc7d5f', () => { k.moveTo(-3, 0.5); k.bezierCurveTo(-4.6, -4, -2, -4.4, -1.8, -5.6); k.lineTo(1.8, -5.6); k.bezierCurveTo(2, -4.4, 4.6, -4, 3, 0.5); k.closePath(); }); fill(k, '#8c3556', () => k.rect(-3.4, -3, 6.8, 0.8)); }],
   ],
+  yester: [
+    // A cog left in the ground.
+    [15, 9, (k) => {
+      const teeth = 10;
+      fill(k, '#b98a4a', () => {
+        for (let i = 0; i < teeth * 4; i++) {
+          const a = 0.2 + ((i - 0.5) / (teeth * 4)) * TAU;
+          const d = i % 4 < 2 ? 6.4 : 5;
+          k.lineTo(Math.cos(a) * d, Math.sin(a) * d - 1.2);
+        }
+        k.closePath();
+        k.moveTo(2.1, -1.2);
+        k.arc(0, -1.2, 2.1, 0, TAU, true);
+      });
+      k.strokeStyle = '#e4b86c';
+      k.lineWidth = 0.4;
+      k.beginPath();
+      k.arc(0, -1.2, 3.6, 3.4, 5.9);
+      k.stroke();
+    }],
+    [10, 9, (k) => { for (let i = -3; i <= 3; i++) leaf(k, i * 0.8, 0.4, 7 - Math.abs(i), 0.8, -Math.PI / 2 + i * 0.2, i % 2 ? '#f2c868' : '#cf9a4c'); }],
+    // A dandelion clock.
+    [9, 13, (k, g) => {
+      k.strokeStyle = '#7fa06a';
+      k.lineWidth = 0.6;
+      k.beginPath();
+      k.moveTo(0, 0.5);
+      k.quadraticCurveTo(0.8, -4, 0, -7.6);
+      k.stroke();
+      g.strokeStyle = '#fff';
+      g.lineWidth = 0.22;
+      for (let i = 0; i < 17; i++) {
+        const a = (i / 17) * TAU;
+        const d = i % 2 ? 3.5 : 2.7;
+        g.beginPath();
+        g.moveTo(0, -8);
+        g.lineTo(Math.cos(a) * d, -8 + Math.sin(a) * d);
+        g.stroke();
+        fill(g, '#fff', () => g.arc(Math.cos(a) * d, -8 + Math.sin(a) * d, 0.42, 0, TAU));
+      }
+      fill(k, '#c99a55', () => k.arc(0, -8, 0.8, 0, TAU));
+    }],
+  ],
   glimmer: [
     [12, 13, (_k, g) => {
       for (const [x, h, r, v] of [[-2.8, 7, -0.3, 0.55], [2.6, 8.5, 0.28, 0.7], [0, 11, 0, 1]] as const) {
@@ -203,6 +246,8 @@ const DECOR: Record<WorldId, [w: number, h: number, draw: (k: Ctx, glass: Ctx) =
 };
 
 export interface Props {
+  dial: Frame;
+  hand: Frame;
   hatch: [Frame, Frame];
   hearth: Frame;
   lamp: Frame;
@@ -239,6 +284,22 @@ export function drawProps(a: Atlas): Props {
     puff: glassOnly(10, 10, (g) => { g.beginPath(); for (const [x, y, r] of [[-2, 0.6, 2.4], [1.8, 0.8, 2.6], [0, -1.6, 2.8]] as const) { g.moveTo(x + r, y); g.arc(x, y, r, 0, TAU); } g.fill(); }),
     ring: glassOnly(22, 22, (g) => { g.lineWidth = 0.7; g.beginPath(); g.arc(0, 0, 10, 0, TAU); g.stroke(); }),
     reticle: glassOnly(22, 22, (g) => { g.lineWidth = 1; for (let i = 0; i < 4; i++) { g.beginPath(); g.arc(0, 0, 9, i * TAU / 4 + 0.4, i * TAU / 4 + 1.17); g.stroke(); } }),
+    dial: glassOnly(48, 48, (g) => {
+      g.lineWidth = 0.5;
+      g.beginPath();
+      g.arc(0, 0, 22, 0, TAU);
+      g.stroke();
+      for (let i = 0; i < 60; i++) {
+        const a = (i / 60) * TAU;
+        const from = i % 15 === 0 ? 15.5 : i % 5 === 0 ? 17.5 : 19.6;
+        g.lineWidth = i % 5 === 0 ? 0.9 : 0.35;
+        g.beginPath();
+        g.moveTo(Math.cos(a) * from, Math.sin(a) * from);
+        g.lineTo(Math.cos(a) * 20.6, Math.sin(a) * 20.6);
+        g.stroke();
+      }
+    }),
+    hand: a.add(4, 20, 0.5, 0.95, (g) => { g.fillStyle = '#fff'; g.beginPath(); g.moveTo(-0.7, 0); g.lineTo(-0.9, -12); g.lineTo(0, -17.5); g.lineTo(0.9, -12); g.lineTo(0.7, 0); g.closePath(); g.fill(); }),
     arrow: glassOnly(8, 6, (g) => { g.beginPath(); g.moveTo(-3, -2); g.lineTo(3, -2); g.lineTo(0, 2.4); g.closePath(); g.fill(); }),
     cross: glassOnly(8, 8, (g) => { g.lineWidth = 1.3; g.beginPath(); g.moveTo(-2.4, -2.4); g.lineTo(2.4, 2.4); g.moveTo(2.4, -2.4); g.lineTo(-2.4, 2.4); g.stroke(); }),
   };

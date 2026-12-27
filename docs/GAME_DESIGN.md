@@ -34,8 +34,8 @@ Fan-made engines added rewind, single steps, replays, and overlays that show wha
 2. **What you see is the rule.** The preview runs the real simulation ahead, so it is never wrong about the lantern you point at. It leaves out other lanterns, except beacons and bouncers.
 3. **Nine jobs, and we stop there for a while.** New worlds bring new *places*, not more buttons.
 4. **No clock.** Time pressure comes from the crowd.
-5. **Failing is cheap.** A lost run offers "rewind and fix it", not only "try again".
-6. **Every level is proven.** Each has a scripted solution that the tests replay. Doing nothing must never win.
+5. **Failing is cheap, but not free of charge.** A lost run offers "rewind and fix it", not only "try again". One medal is for winning without it.
+6. **Every level is proven.** Each has a scripted solution that the tests replay. Doing nothing must never win, and luck should rarely win (`npm run luck`).
 
 ## 4. Jobs
 
@@ -68,13 +68,43 @@ Each world adds one rule about the *place*.
 | Fernhollow | The basics: digging, bridging, holding the crowd | 5 levels |
 | Kiln Canyon | Leaving the ground: bouncers, rising air, long drops | 4 levels |
 | Glimmerdeep | Ground that exists only in the light | 3 levels |
+| Yesterlight | Time can be turned back, and nobody walks in the dark | 6 levels, a first test |
 | Tidemill | Water that rises and falls on a rhythm you can read | Idea |
 | Windworks | Fans that push anyone in the air, sideways too | Idea |
 | Clockhouse | Doors that open while enough lanterns stand on a plate | Idea |
 
 Aim for ten levels in each: three that teach, four that combine, two that are hard, and one that surprises.
 
-**Medals.** Three per level, earned together or on separate runs: get enough home, get everyone home who can be saved, win with the fewest orders we know of.
+**Medals.** Four per level, earned together or on separate runs: get enough home, get everyone home who can be saved, win with the fewest orders we know of, win without rewinding.
+
+### Time and darkness
+
+**Rewind is an undo, turning back is a move.** Free rewind keeps misclicks from ruining a run, but it can't be the challenge: whoever can undo everything can also find the answer by trial and error. So Yesterlight makes time itself part of the plan.
+
+| | Rewind | Turn back |
+|---|---|---|
+| Where | Every level | Levels that offer it, once or twice |
+| The lanterns | Go back | Start over from the hatch, the lost ones too |
+| The ground | Goes back | Keeps everything dug and built |
+| Your orders | Come back to you | Stay spent |
+| The old run | Is replaced | Plays beside you as an echo |
+
+**Echoes** repeat the last run step for step, for exactly as long as that run lasted. They touch nothing, but an echo of a beacon still shines.
+
+**The dark** is a wall that light opens. Lanterns turn round at its edge. If the light goes out while they are inside, they sit down and wait. Falling, being thrown and working all carry on, so there are ways in.
+
+The two ideas meet in the beacon. A real beacon lights the dark but stands in the way. Its echo lights the dark and lets everyone through.
+
+| Level | What it asks |
+|---|---|
+| Nobody left behind | Undo a sacrifice and keep what it bought |
+| Pass it on | Darkness alone: light the way for the one who lit the way |
+| Old light | The echo shines, for as long as the first run lasted |
+| Two at once | Leave yourself a light and a bridge in the same run |
+| Soft landing | Work done while everyone else is lost |
+| Stepping stones | Three runs, each carrying the light further |
+
+Ideas kept for later: a wall that vanishes when an echo ends, a crowd that is bright enough together, moths that follow the light, echoes you can stand on.
 
 ## 6. Look
 
@@ -97,7 +127,7 @@ Characters are drawn as posed figures, 18 animations in all. They squash on land
 
 ## 7. Sound
 
-- **Music that follows play.** Three original pieces, one for each world. Parts come in as the level fills up: pads and plucks first, then tune, bass, drums and a second voice. Pausing muffles the band.
+- **Music that follows play.** Four original pieces, one for each world. Yesterlight's is a music box whose parts read the same forwards and backwards. Parts come in as the level fills up: pads and plucks first, then tune, bass, drums and a second voice. Pausing muffles the band.
 - **Effects in key.** Every effect takes its notes from the scale of the music. Each plank is one step up the scale. Each lantern home is one step higher than the last.
 - **Small voices.** They chirp when you give them a job, and sigh when it goes wrong.
 
@@ -108,7 +138,7 @@ Ordered by how much fun they promise for the work they need.
 1. **Toy box** (built). Every job, no limits.
 2. **Level editor and share codes.** Levels are already plain data and runs are already short lists of orders, so both fit in a line of text.
 3. **Ghost race.** Play against your best run, or a friend's, shown as faint lanterns.
-4. **Night shift.** Any level in the dark. You see only what lanterns light.
+4. **Night shift.** Any level in the dark. You see only what lanterns light. Darkness as a rule already exists in Yesterlight.
 5. **Festival.** A hundred lanterns and wide levels. The aim is a beautiful, unbroken stream.
 6. **Two crowds.** Two colours, two homes, one landscape. Works for one player, or two on one screen, helping or competing.
 7. **Daily level.** Built from tested pieces and checked by a solver, the same for everybody that day.
@@ -120,3 +150,5 @@ Ordered by how much fun they promise for the work they need.
 - Does the preview take away too much? It can be switched off in the settings.
 - Is "The far side" too hard for the fifth level?
 - Do the bouncer and the beacon feel as good as they look?
+- Is the difference between rewinding and turning back clear without the guide?
+- Is waiting for a first run to get long enough interesting, or only waiting?

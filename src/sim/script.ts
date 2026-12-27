@@ -9,7 +9,8 @@ import type { LevelDef } from './types';
  */
 export interface Cue {
   id: number;
-  job: Job | 'recall';
+  /** For 'turnback' only `t` counts, and `id` is ignored. Ids start from 0 again afterwards. */
+  job: Job | 'recall' | 'turnback';
   /** Horizontal position to wait for, in the direction the wick is facing. */
   x?: number;
   dir?: 1 | -1;
@@ -30,6 +31,11 @@ export class Player {
   act(tl: Timeline): void {
     while (!this.done) {
       const c = this.cues[this.i]!;
+      if (c.job === 'turnback') {
+        if (tl.tick < (c.t ?? 0) || !tl.issue({ kind: 'turnback' })) return;
+        this.i++;
+        continue;
+      }
       const w = tl.world.wicks[c.id];
       if (!w || tl.tick < (c.t ?? 0)) return;
       if (c.state && w.state !== c.state) return;

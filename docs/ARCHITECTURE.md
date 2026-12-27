@@ -39,6 +39,8 @@ The same level and the same commands always give the same result, on any machine
 
 **`Timeline`** (`sim/timeline.ts`) wraps a world with its list of commands and a snapshot every 45 ticks. Seeking restores the nearest snapshot and replays from there. After a rewind the old commands play again until you give a new one, which drops the rest.
 
+**Turning back** is an ordinary command (`turnback`), so it can be rewound, replayed and tested like the others. The tick keeps counting; `epoch` marks where the current run began. In levels that allow it, the world records where everyone is on every tick. The finished recording becomes an echo: it is only played back, never simulated, so it can't drift from what happened. Copies share the recording until one of them adds to it.
+
 **`preview`** (`sim/preview.ts`) forks the world, applies one order and runs it 240 ticks ahead with the real rules. It took about 0.2 ms on the development machine, so it can run while you hover.
 
 **Events** are how the simulation reports what happened (`plank`, `launch`, `home`...). Sound and effects listen. Nothing reads them back.
@@ -51,8 +53,9 @@ One frame, in order:
 2. **Backdrop.** Three paper sheets with parallax. Each casts a soft shadow on the one behind.
 3. **Hatch and home**, then rising air.
 4. **Ground.** The terrain grid is a texture. A blurred copy of it tells the shader how deep each pixel is, and that depth is cut into stacked sheets. Digging changes the grid, so the sheets are recut without extra work.
-5. **Plants, lanterns, aim and preview, water, sparks.**
-6. **Bloom and grading** to the screen.
+5. **Plants, echoes, lanterns, water.**
+6. **Darkness.** A curtain over everything, opened by the light buffer and by the same circles that the rules use. Then aim, preview and sparks.
+7. **Bloom and grading** to the screen.
 
 Artwork is drawn in code to two sheets at start-up (`wickArt.ts`, `propArt.ts`). Each picture has a *glass* layer that is tinted and glows, and an *ink* layer that keeps its colours. To use hand-drawn art instead, fill an `Atlas` from images. Nothing else changes.
 
@@ -68,6 +71,9 @@ Artwork is drawn in code to two sheets at start-up (`wickArt.ts`, `propArt.ts`).
 2. Add its solution to `src/levels/solutions.ts` as cues, such as `{ id: 0, job: 'delver', x: 220, dir: 1 }`: when lantern 0 walks right past x = 220, make it a delver.
 3. Run `npm run levels fern-1` for a log and a picture of every path in `shots/`.
 4. Set `best` and `par` to what the solution achieves. `npm test` checks them.
+5. Run `npm run luck -- 1000 fern-1`. If random orders often win, the level has a leak.
+
+`turns` allows turning back, and `dark` lists dark areas.
 
 The play area is about 240 rows high. Keep the ground above row 215 so that the controls don't cover it.
 
@@ -82,6 +88,6 @@ TypeScript points out every table you have not filled in yet.
 
 ## Tests
 
-- `tests/sim.test.ts`: movement, jobs, light, rewind, previews.
-- `tests/levels.test.ts`: every level reaches its medals, can't be won by waiting, and replays from its commands alone.
+- `tests/sim.test.ts`: movement, jobs, light, dark, rewind, turning back, previews.
+- `tests/levels.test.ts`: every level reaches its medals, can't be won by waiting, needs its turn back if it has one, and replays from its commands alone.
 - `tools/play.mjs`: a browser plays through the real interface with mouse, keyboard and touch.

@@ -1,4 +1,4 @@
-// Render the music and effects offline in a real browser and measure them: node tools/audio.mjs <out-dir>
+// Render the music and effects offline in a real browser and measure them: node tools/audio.mjs <out-dir> [fern,kiln,glimmer,yester,fx]
 import { createRequire } from 'node:module';
 import { mkdirSync, writeFileSync } from 'node:fs';
 // A local Playwright if there is one, else the one installed for the machine.
@@ -19,7 +19,8 @@ const run = (job) => p.evaluate(async (job) => {
   s.attach(ctx);
   s.setVolumes({ music: job.event ? 0 : 0.7, sfx: 0.8 });
   s.setIntensity(job.level ?? 0);
-  if (job.event) (job.event.ui ? s.ui(job.event.ui, 1) : s.event(job.event));
+  // Half a second in, once the volume controls have settled: at zero they are still fading up.
+  if (job.event) ctx.suspend(0.5).then(() => { job.event.ui ? s.ui(job.event.ui, 1) : s.event(job.event); ctx.resume(); });
   else s.player.fill(job.sec);
   const buf = await ctx.startRendering();
   const L = buf.getChannelData(0), R = buf.getChannelData(1);
@@ -35,14 +36,15 @@ const run = (job) => p.evaluate(async (job) => {
   if (job.wav) { const o = new Int16Array(L.length); for (let i = 0; i < L.length; i++) o[i] = Math.max(-1, Math.min(1, L[i])) * 32767; pcm = Array.from(new Uint8Array(o.buffer)); }
   return { peak: +peak.toFixed(3), rms: +Math.sqrt(sum / L.length).toFixed(3), secs: +(last / sr).toFixed(2), clip, env, bands: bnd.map((x) => Math.round((x / t) * 100)), pcm };
 }, job);
-for (const world of ['fern', 'kiln', 'glimmer'])
+const only = process.argv[3]?.split(',');
+for (const world of ['fern', 'kiln', 'glimmer', 'yester'].filter((w) => !only || only.includes(w)))
   for (const level of [0.24, 0.6, 1]) {
     const r = await run({ world, level, sec: 40 });
     console.log(`music ${world} at ${level}: peak ${r.peak} rms ${r.rms} clipped ${r.clip} low/mid/high ${r.bands} | ${r.env.join(' ')}`);
   }
 const at = { x: 0, y: 0, id: 1 };
-for (const e of [{ kind: 'open' }, { kind: 'spawn' }, { kind: 'assign', job: 'bridger' }, { kind: 'plank', n: 4 }, { kind: 'plank', n: 12 }, { kind: 'dig' }, { kind: 'clink' }, { kind: 'launch' }, { kind: 'land', drop: 40 }, { kind: 'open-drift' }, { kind: 'splat' }, { kind: 'sink' }, { kind: 'pop' }, { kind: 'home', saved: 3 }, { kind: 'goal' }, { kind: 'over', won: true }, { kind: 'over', won: false }, { ui: 'pick' }, { ui: 'tick' }, { ui: 'no' }, { ui: 'medal' }]) {
-  const r = await run({ event: { ...at, ...e }, sec: 4 });
-  console.log(`fx ${JSON.stringify(e)}: peak ${r.peak} length ${r.secs}s clipped ${r.clip}`);
+if (!only || only.includes('fx')) for (const e of [{ kind: 'open' }, { kind: 'spawn' }, { kind: 'assign', job: 'bridger' }, { kind: 'plank', n: 4 }, { kind: 'plank', n: 12 }, { kind: 'dig' }, { kind: 'clink' }, { kind: 'launch' }, { kind: 'land', drop: 40 }, { kind: 'open-drift' }, { kind: 'splat' }, { kind: 'sink' }, { kind: 'pop' }, { kind: 'turnback' }, { kind: 'fade' }, { kind: 'sit' }, { kind: 'home', saved: 3 }, { kind: 'goal' }, { kind: 'over', won: true }, { kind: 'over', won: false }, { ui: 'pick' }, { ui: 'tick' }, { ui: 'no' }, { ui: 'medal' }]) {
+  const r = await run({ event: { ...at, ...e }, sec: 4.5 });
+  console.log(`fx ${JSON.stringify(e)}: peak ${r.peak} length ${(r.secs - 0.5).toFixed(2)}s clipped ${r.clip}`);
 }
 await b.close();

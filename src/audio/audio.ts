@@ -177,7 +177,7 @@ export class Sound {
       v.frequency.linearRampToValueAtTime(i % 2 ? 1100 : 2100, t + 0.07);
       const g = ctx.createGain();
       g.gain.setValueAtTime(0, t);
-      g.gain.linearRampToValueAtTime(0.3, t + 0.012);
+      g.gain.linearRampToValueAtTime(0.23, t + 0.012);
       g.gain.exponentialRampToValueAtTime(0.001, t + 0.1);
       o.connect(v).connect(g).connect(this.sfxBus);
       this.send(g, 0.12);
@@ -238,9 +238,23 @@ export class Sound {
         return;
       case 'pop':
         if (this.often('pop', 0.04)) return;
-        this.tone({ f: 130, to: 34, dur: 0.5, gain: 0.55 });
-        this.hiss({ f: 3400, to: 240, q: 0.5, dur: 0.45, gain: 0.5, wet: 0.4, type: 'lowpass' });
+        this.tone({ f: 130, to: 34, dur: 0.5, gain: 0.4 });
+        this.hiss({ f: 3400, to: 240, q: 0.5, dur: 0.45, gain: 0.34, wet: 0.4, type: 'lowpass' });
         [0, 2, 4, 5, 7].forEach((s, i) => this.tone({ f: this.note(s, 2), t: 0.08 + i * 0.045, dur: 0.4, gain: 0.05, wet: 0.5 }));
+        return;
+      case 'turnback': {
+        // A swell that runs the wrong way, two ticks, and the scale tumbling back down.
+        this.hiss({ f: 300, to: 3400, q: 0.8, dur: 0.95, attack: 0.8, gain: 0.3, wet: 0.5 });
+        this.tone({ f: this.note(0, 0), to: this.note(0, 2), dur: 0.95, attack: 0.8, gain: 0.14, type: 'triangle', wet: 0.4 });
+        [11, 9, 8, 6, 5, 3, 2, 0].forEach((s, i) => this.tone({ f: this.note(s, 1), t: 0.86 + i * 0.075, dur: 0.7, gain: 0.1, fm: [3, 0.7], wet: 0.5 }));
+        for (const [t, f] of [[0.86, 2300], [1.16, 1700], [1.46, 2300]] as const) this.tone({ f, to: f * 0.7, t, dur: 0.05, gain: 0.16 });
+        return;
+      }
+      case 'fade':
+        [7, 4, 2].forEach((s, i) => this.tone({ f: this.note(s, 2), to: this.note(s - 2, 2), t: i * 0.09, dur: 0.6, gain: 0.07, wet: 0.6 }));
+        return;
+      case 'sit':
+        if (!this.often('sit', 0.5)) this.chirp(0, 'oh');
         return;
       case 'home':
         // Each arrival is one step further up the scale.

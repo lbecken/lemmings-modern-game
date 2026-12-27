@@ -1,6 +1,6 @@
 import { GAME } from '../config';
 import type { Game, Result } from '../game/game';
-import { type Settings, save } from '../game/save';
+import { MEDALS, type Settings, save } from '../game/save';
 import { LEVELS, TOYBOX } from '../levels';
 import { JOB_COLOR, PLAIN } from '../render/palette';
 import { portrait } from '../render/wickArt';
@@ -13,10 +13,11 @@ const WORLDS: Record<WorldId, { name: string; text: string; bg: string; ink: str
   fern: { name: 'Fernhollow', text: 'Damp, green and full of ledges. One new job at a time.', bg: '#4a9d88', ink: '#0c2c2c' },
   kiln: { name: 'Kiln Canyon', text: 'Hot air, long drops and a lantern you can jump on.', bg: '#f0876a', ink: '#3c1437' },
   glimmer: { name: 'Glimmerdeep', text: 'Ground that is only there while somebody shines on it.', bg: '#9180dd', ink: '#1c1547' },
+  yester: { name: 'Yesterlight', text: 'Time can be turned back, and old light still shines.', bg: '#6c9bd0', ink: '#14233f' },
 };
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
-const medalsHtml = (m: number) => `<div class="medals" aria-label="${[1, 2, 4].filter((b) => m & b).length} of 3 medals">${[1, 2, 4].map((b) => `<i class="${m & b ? 'got' : ''}"></i>`).join('')}</div>`;
+const medalsHtml = (m: number) => `<div class="medals" aria-label="${MEDALS.filter((b) => m & b).length} of ${MEDALS.length} medals">${MEDALS.map((b) => `<i class="${m & b ? 'got' : ''}"></i>`).join('')}</div>`;
 
 export class UI {
   private jobEls = new Map<Job, HTMLButtonElement>();
@@ -28,6 +29,8 @@ export class UI {
   private hero: 'home' | 'shrug' = 'home';
   /** Lanterns home at the last look, when that changed, and whether we have offered help since. */
   private quiet = { saved: 0, since: 0, told: false };
+  /** Things that are said once per level. */
+  private told = new Set<string>();
 
   constructor(private game: Game) {
     this.build();
@@ -55,7 +58,7 @@ export class UI {
           <div class="time">${btn('b-rewind', ICON.rewind, 'Hold to rewind (Z)')}
             <div class="track" id="track" role="slider" tabindex="0" aria-label="Time" aria-valuemin="0"><div class="past"></div><div id="marks"></div><div class="knob"></div></div>
             ${btn('b-pause', ICON.pause, 'Pause (Space)')}</div>
-          <div class="jobs" id="jobs"></div>
+          <div class="orders"><div class="jobs" id="jobs"></div><button class="turn" id="b-turn" title="Turn back (T): everyone starts over, the ground stays as it is" hidden>${ICON.turn}<b></b><span>Turn back</span></button></div>
         </div>
       </div>
       <div id="tip" hidden></div>
@@ -78,6 +81,7 @@ export class UI {
     click('b-speed', () => g.cycleSpeed());
     click('b-restart', () => { g.sound.ui('back'); g.restart(); });
     click('b-rush', () => { g.issue({ kind: 'rush', on: !g.world.rush }); g.sound.ui('tick'); });
+    click('b-turn', () => g.turnBack());
     let armed = 0;
     click('b-finale', () => {
       // Two taps, so nobody ends a run by accident.
@@ -114,7 +118,7 @@ export class UI {
 
   /** The timeline covers the run so far, and never less than twenty seconds. */
   private get span(): number {
-    return Math.max(this.game.timeline.end, TPS * 20);
+    return Math.max(this.game.timeline.end, TPS * 20, ...this.game.world.echoEnds);
   }
   private layout(): void {
     const dock = document.querySelector<HTMLElement>('.dock')!;
@@ -145,10 +149,10 @@ export class UI {
 
   levels(): void {
     this.show('levels');
-    const total = Object.values(save.data.medals).reduce((n, m) => n + [1, 2, 4].filter((b) => m & b).length, 0);
+    const total = Object.values(save.data.medals).reduce((n, m) => n + MEDALS.filter((b) => m & b).length, 0);
     const el = $('levels');
     el.innerHTML =
-      `<header><button class="round" id="l-back" aria-label="Back to the title">${ICON.rewind}</button><h2>Levels</h2><span>${total} of ${LEVELS.length * 3} medals</span></header>` +
+      `<header><button class="round" id="l-back" aria-label="Back to the title">${ICON.rewind}</button><h2>Levels</h2><span>${total} of ${LEVELS.length * MEDALS.length} medals</span></header>` +
       (Object.keys(WORLDS) as WorldId[]).map((w) => {
         const d = WORLDS[w];
         const list = LEVELS.filter((l) => l.world === w).map((l) => {
@@ -171,6 +175,7 @@ export class UI {
     $('pips').hidden = game.def.count > 20;
     this.pips = [...$('pips').children] as HTMLElement[];
     this.marks = '';
+    this.told.clear();
     const jobs = $('jobs');
     jobs.innerHTML = '';
     this.jobEls.clear();
@@ -198,6 +203,18 @@ export class UI {
       b.setAttribute('aria-label', `${JOB_INFO[j].name}, ${n} left`);
       b.setAttribute('aria-pressed', String(j === this.game.job));
     }
+    const { world, def, mode } = this.game;
+    const turn = $<HTMLButtonElement>('b-turn');
+    turn.hidden = !def.turns;
+    turn.querySelector('b')!.textContent = String(world.turns);
+    turn.disabled = world.turns <= 0 || mode !== 'play';
+    turn.classList.toggle('call', world.stranded);
+    turn.setAttribute('aria-label', `Turn back, ${world.turns} left`);
+  }
+  private once(key: string, html: string, ms: number): void {
+    if (this.told.has(key)) return;
+    this.told.add(key);
+    this.say(html, ms);
   }
   private say(html: string, ms: number): void {
     const el = $('say');
@@ -217,9 +234,15 @@ export class UI {
     this.drawJobs();
     if (performance.now() > this.sayUntil) $('say').classList.add('off');
 
-    // Nothing has happened for forty seconds: say what can be done about it.
+    if (game.mode === 'play') {
+      if (w.stranded) this.once(`stranded ${w.turns}`, 'Nobody is left out there. <strong>Turn back</strong> and they all start over. What you dug and built stays.', 9000);
+      if (w.wicks.some((c) => c.state === 'wait')) this.once('dark', 'Caught in the dark. They sit and wait until a bright light reaches them.', 5000);
+      if (game.rewound && !((save.data.medals[game.def.id] ?? 0) & 8) && game.def !== TOYBOX) this.once('rewound', 'Rewinding is always allowed. One medal is for winning without it.', 4000);
+    }
+
+    // Nothing has happened for a while: say what can be done about it.
     if (w.saved !== this.quiet.saved || w.tick < this.quiet.since) this.quiet = { saved: w.saved, since: w.tick, told: false };
-    if (!this.quiet.told && game.def !== TOYBOX && w.spawned >= game.def.count && !w.over && w.tick - Math.max(this.quiet.since, game.timeline.commands.at(-1)?.t ?? 0) > TPS * 40) {
+    if (!this.quiet.told && game.def !== TOYBOX && w.spawned >= game.def.count && !w.over && !w.stranded && w.tick - Math.max(this.quiet.since, game.timeline.commands.at(-1)?.t ?? 0) > TPS * (w.won ? 20 : 40)) {
       this.quiet.told = true;
       this.say(w.won ? 'You have enough home. The firework button ends the level.' : 'Going round in circles? Rewind and try an earlier order, or start again.', 7000);
     }
@@ -251,7 +274,9 @@ export class UI {
     (track.querySelector('.knob') as HTMLElement).style.left = at(w.tick);
     track.setAttribute('aria-valuemax', String(Math.round(span / TPS)));
     track.setAttribute('aria-valuenow', String(Math.round(w.tick / TPS)));
-    const marks = game.timeline.commands.map((c) => `<div class="mark" style="left:${at(c.t)};background:${c.kind === 'assign' ? JOB_COLOR[c.job] : '#fff'}"></div>`).join('');
+    const marks =
+      w.echoEnds.map((t) => `<div class="echo" style="left:${at(w.epoch)};width:${at(t - w.epoch)}"></div>`).join('') +
+      game.timeline.commands.map((c) => `<div class="mark ${c.kind === 'turnback' ? 'again' : ''}" style="left:${at(c.t)};background:${c.kind === 'assign' ? JOB_COLOR[c.job] : '#fff'}"></div>`).join('');
     if (marks !== this.marks) $('marks').innerHTML = this.marks = marks;
 
     const tip = $('tip');
@@ -278,10 +303,10 @@ export class UI {
     const head = !r.won ? 'Still too dark' : r.saved === def.count ? 'Everyone is home' : 'The light is back';
     const text = r.won ? `${r.saved} of ${def.count} got home with ${r.used} ${r.used === 1 ? 'order' : 'orders'}.` : `${r.saved} got home and ${def.need} were needed. You can rewind to your last order and change it.`;
     $('results').innerHTML = `<div class="card sheet" role="dialog" aria-label="${head}"><canvas id="hero" width="240" height="240"></canvas><h2>${head}</h2><p>${text}</p>
-      ${toy ? '' : `<ul class="goals">${goal(1, `Get ${def.need} home`)}${goal(2, def.best === def.count ? 'Get everyone home' : `Get ${def.best} home, as many as we know how`)}${goal(4, `Win with ${def.par} ${def.par === 1 ? 'order' : 'orders'} or fewer`)}</ul>`}
+      ${toy ? '' : `<ul class="goals">${goal(1, `Get ${def.need} home`)}${goal(2, def.best === def.count ? 'Get everyone home' : `Get ${def.best} home, as many as we know how`)}${goal(4, `Win with ${def.par} ${def.par === 1 ? 'order' : 'orders'} or fewer`)}${goal(8, 'Win without rewinding')}</ul>`}
       <div class="row">${r.won && next ? '<button class="big hot" id="r-next">Next level</button>' : ''}${r.won ? '' : '<button class="big hot" id="r-fix">Rewind and fix it</button>'}<button class="big" id="r-again">Try again</button><button class="big" id="r-watch">Watch it</button><button class="big" id="r-levels">Levels</button></div></div>`;
     $('results').hidden = false;
-    [1, 2, 4].filter((b) => r.fresh & b).forEach((_, n) => setTimeout(() => game.sound.ui('medal', n), 700 + n * 180));
+    MEDALS.filter((b) => r.fresh & b).forEach((_, n) => setTimeout(() => game.sound.ui('medal', n), 700 + n * 180));
     const on = (id: string, f: () => void) => { const b = document.getElementById(id); if (b) b.onclick = f; };
     on('r-next', () => this.play(next!.id));
     on('r-fix', () => { $('results').hidden = true; game.mode = 'play'; game.rewindToFix(); this.say('Paused just before your last order. A new order replaces what came after.', 5000); });
@@ -330,8 +355,11 @@ export class UI {
     this.panel(
       'How to play',
       `<p>The ${GAME.many} walk forwards until something turns them round. Pick a job, then tap a ${GAME.one}. Get enough of them to the big paper house.</p>
-      <div class="guide">${JOBS.map((j) => `<div style="--c:${JOB_COLOR[j]}"><i>${JOB_ICON[j]}</i><p><strong>${JOB_INFO[j].name}.</strong> ${JOB_INFO[j].text}</p></div>`).join('')}</div>
-      <p class="keys"><b>1 to 9</b> jobs, <b>Space</b> pause, <b>Z</b> rewind, <b>F</b> speed, <b>R</b> start again, <b>, and .</b> one step back or forward, <b>wheel</b> zoom, <b>drag</b> look around. You can give orders while paused.</p>
+      <div class="guide">${JOBS.map((j) => `<div style="--c:${JOB_COLOR[j]}"><i>${JOB_ICON[j]}</i><p><strong>${JOB_INFO[j].name}.</strong> ${JOB_INFO[j].text}</p></div>`).join('')}
+      <div style="--c:#cfe4fb"><i>${ICON.turn}</i><p><strong>Turn back.</strong> A move, only in some levels. Everyone starts over from the hatch, but what you dug and built stays. An echo of the last run plays beside you: it touches nothing, and its beacons still shine.</p></div>
+      <div style="--c:#fff3da"><i>${ICON.rewind}</i><p><strong>Rewind.</strong> An undo, in every level. It takes your orders back as well. One medal is for winning without it.</p></div>
+      <div style="--c:#7f86b8"><i>${ICON.dark}</i><p><strong>The dark.</strong> Nobody walks into it. A bright light, from a beacon, a lamp or an echo, opens the way. Anyone at work carries on regardless.</p></div></div>
+      <p class="keys"><b>1 to 9</b> jobs, <b>Space</b> pause, <b>Z</b> rewind, <b>T</b> turn back, <b>F</b> speed, <b>R</b> start again, <b>, and .</b> one step back or forward, <b>wheel</b> zoom, <b>drag</b> look around. You can give orders while paused.</p>
       <div class="row"><button class="big hot" id="g-ok">Got it</button></div>`,
     );
     $('g-ok').onclick = () => this.close();

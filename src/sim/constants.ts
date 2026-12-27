@@ -36,5 +36,5 @@ export const LAUNCH_VY = -5;
 export const LAUNCH_VX = 2;
 export const GRAVITY = 0.25;
 
-/** How far a beacon's light reaches. Glimmerstone is solid only inside it. */
+/** How far a bright light reaches: a beacon, a lamp or an echo of a beacon. Glimmerstone is solid only inside it, and the dark gives way. */
 export const LIGHT_RADIUS = 80;

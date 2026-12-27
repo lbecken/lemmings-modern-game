@@ -12,9 +12,18 @@ Each step ends with something new to play. The order can change after every play
 - [x] Mouse, touch, keyboard
 - [x] A tested solution for every level
 
+## Done: time and darkness, a first test
+
+- [x] Turning back as a move, with echoes of earlier runs
+- [x] Darkness as a rule, opened by light
+- [x] Yesterlight: 6 levels, its own look and music
+- [x] A fourth medal for winning without rewinding
+- [x] A probe that measures how far luck gets you
+
 ## Next: make it feel great
 
-- [ ] Playtest all 12 levels, then tune timing, crowd size and difficulty
+- [ ] Playtest all 18 levels, then tune timing, crowd size and difficulty
+- [ ] Tighten the levels that luck can win: "One bright idea" (42% of random runs) and "Lights off" (11%)
 - [ ] Listen to the music and effects on real speakers. So far they have only been measured
 - [ ] Try it on real phones and laptops, for speed and for aiming with a finger
 - [ ] More idle life: lanterns that look around, bump into each other, cheer someone on
@@ -25,8 +34,8 @@ Each step ends with something new to play. The order can change after every play
 
 - [ ] Level editor in the game, using the same level format
 - [ ] Share codes for levels and runs
-- [ ] Fill the three worlds up to ten levels each
-- [ ] Tidemill, the fourth world, with rising water
+- [ ] Fill the worlds up to ten levels each
+- [ ] Tidemill, the next world, with rising water
 - [ ] Ghost race against your best run
 
 ## Later: bigger ideas

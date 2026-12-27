@@ -1,9 +1,9 @@
 import * as K from './constants';
 import { buildTerrain } from './raster';
 import type { Terrain } from './terrain';
-import { type Command, type Dir, type Job, JOBS, type LevelDef, Mat, type SimEvent, type State, type Wick } from './types';
+import { type Command, type Dir, type Echo, type Job, JOBS, type LevelDef, Mat, type SimEvent, type State, type Wick } from './types';
 
-const GROUNDED: ReadonlySet<State> = new Set(['walk', 'bridge', 'shrug', 'tunnel', 'carve', 'delve']);
+const GROUNDED: ReadonlySet<State> = new Set(['walk', 'wait', 'bridge', 'shrug', 'tunnel', 'carve', 'delve']);
 const AIRBORNE: ReadonlySet<State> = new Set(['fall', 'drift', 'flight', 'climb', 'hoist']);
 const ENDED: ReadonlySet<State> = new Set(['home', 'splat', 'sink', 'gone']);
 
@@ -41,6 +41,14 @@ export class World {
   /** Set on forks that only predict one wick. */
   spawning = true;
   events: SimEvent[] = [];
+  /** Turns left, and the tick the current run began. */
+  turns: number;
+  epoch = 0;
+  /** Finished runs, one list of lanterns per tick. They replay beside the current run. */
+  private echoes: Echo[][][] = [];
+  /** The current run, kept in case it becomes an echo. Copies share the list until one of them adds to it. */
+  private past: Echo[][] = [];
+  private pastLen = 0;
   private lights: { x: number; y: number }[] = [];
 
   constructor(
@@ -62,8 +70,14 @@ export class World {
       this.over = from.over;
       this.spawning = from.spawning;
       this.lights = from.lights.slice();
+      this.turns = from.turns;
+      this.epoch = from.epoch;
+      this.echoes = from.echoes;
+      this.past = from.past;
+      this.pastLen = from.pastLen;
     } else {
       this.terrain = buildTerrain(def);
+      this.turns = def.turns ?? 0;
       this.jobs = Object.fromEntries(JOBS.map((j) => [j, def.jobs[j] ?? 0])) as Record<Job, number>;
       this.findLights();
     }
@@ -79,6 +93,22 @@ export class World {
   /** Wicks out in the level right now. */
   get out(): number {
     return this.wicks.reduce((n, w) => n + (isActive(w) ? 1 : 0), 0);
+  }
+  /** Ticks since the current run began. */
+  get age(): number {
+    return this.tick - this.epoch;
+  }
+  /** Everyone from earlier runs, where they were at this point of theirs. An echo ends when its run did. */
+  get ghosts(): Echo[] {
+    return this.echoes.flatMap((e) => e[this.age - 1] ?? []);
+  }
+  /** The tick at which each echo comes to an end, counted in the current run. */
+  get echoEnds(): number[] {
+    return this.echoes.map((e) => this.epoch + e.length);
+  }
+  /** Nobody is out and nobody is coming, but time can still be turned back. */
+  get stranded(): boolean {
+    return !this.over && !this.won && this.turns > 0 && !this.finale && this.spawned >= this.def.count && this.out === 0;
   }
 
   // ---- Terrain queries ----
@@ -97,9 +127,43 @@ export class World {
     return m !== Mat.Air && (m !== Mat.Glimmer || this.lit(x, y));
   }
 
+  /** Too dark to walk for someone with their feet at `x, y`. */
+  dark(x: number, y: number): boolean {
+    const at = y - 6;
+    return (this.def.dark ?? []).some((r) => x >= r.x && x < r.x + r.w && at >= r.y && at < r.y + r.h) && !this.lit(x, at);
+  }
+
   private findLights(): void {
     this.lights = (this.def.lamps ?? []).map((l) => ({ x: l.x, y: l.y }));
     for (const w of this.wicks) if (w.state === 'beacon') this.lights.push({ x: w.x, y: w.y - 6 });
+    if (this.echoes.length) for (const e of this.ghosts) if (e.state === 'beacon') this.lights.push({ x: e.x, y: e.y - 6 });
+  }
+
+  // ---- Turning back ----
+
+  private record(): void {
+    if (!this.spawning || !this.turns) return;
+    if (this.past.length !== this.pastLen) this.past = this.past.slice(0, this.pastLen);
+    this.past.push(this.wicks.filter((w) => w.state !== 'gone').map(({ id, x, y, px, py, dir, state, t }) => ({ id, x, y, px, py, dir, state, t })));
+    this.pastLen++;
+  }
+
+  /** What was dug and built stays, and so do the orders spent on it. The lanterns start over. */
+  private turnBack(): boolean {
+    if (this.turns <= 0 || this.finale || !this.spawned) return false;
+    this.turns--;
+    this.used++;
+    this.events.push({ kind: 'turnback', from: this.wicks.filter((w) => w.state !== 'gone').map((w) => ({ x: w.x, y: w.y })) });
+    this.echoes = [...this.echoes, this.past.slice(0, this.pastLen)];
+    this.past = [];
+    this.pastLen = 0;
+    this.wicks = [];
+    this.spawned = this.saved = this.lost = 0;
+    this.rush = false;
+    this.epoch = this.tick;
+    this.nextSpawn = this.tick + K.HATCH_OPENS + 12;
+    this.findLights();
+    return true;
   }
 
   // ---- Commands ----
@@ -123,6 +187,7 @@ export class World {
       if (!this.finale) this.finale = this.tick || 1;
       return true;
     }
+    if (c.kind === 'turnback') return this.turnBack();
     const w = this.wicks[c.id];
     if (!w) return false;
     if (c.kind === 'recall') {
@@ -154,6 +219,10 @@ export class World {
       const next = this.wicks.find((w) => isActive(w) && w.state !== 'fuse');
       if (next && (this.tick - this.finale) % 3 === 0) this.enter(next, 'fuse');
     }
+    for (const e of this.echoes) {
+      const last = e.length === this.age - 1 ? e[e.length - 1]! : [];
+      if (last.length) this.events.push({ kind: 'fade', from: last.map((w) => ({ x: w.x, y: w.y })) });
+    }
     this.findLights();
     for (const w of this.wicks) {
       w.px = w.x;
@@ -163,12 +232,13 @@ export class World {
       this.move(w);
       if (isActive(w)) this.touch(w);
     }
+    this.record();
     this.finish();
   }
 
   private spawn(): void {
     const { hatches, count, every } = this.def;
-    if (this.tick === K.HATCH_OPENS) for (const h of hatches) this.events.push({ kind: 'open', x: h.x, y: h.y });
+    if (this.age === K.HATCH_OPENS) for (const h of hatches) this.events.push({ kind: 'open', x: h.x, y: h.y });
     if (!this.spawning || this.finale || this.spawned >= count || this.tick < this.nextSpawn) return;
     const h = hatches[this.spawned % hatches.length]!;
     const id = this.spawned++;
@@ -244,6 +314,10 @@ export class World {
         if (!this.solid(w.x, w.y)) this.drop(w);
         else if (w.t >= 22) this.enter(w, 'walk');
         return;
+      case 'wait':
+        if (!this.solid(w.x, w.y)) this.drop(w);
+        else if (!this.dark(w.x, w.y)) this.enter(w, 'walk');
+        return;
       case 'tunnel':
         return this.tunnel(w);
       case 'carve':
@@ -277,7 +351,14 @@ export class World {
       const gap = (o.x - w.x) * w.dir;
       if (gap > 0 && gap <= 7) return this.turn(w);
     }
+    // Caught in the dark they sit down until a light comes. They never walk into it.
+    if (this.dark(w.x, w.y)) {
+      this.enter(w, 'wait');
+      this.events.push({ kind: 'sit', x: w.x, y: w.y, id: w.id });
+      return;
+    }
     const nx = w.x + w.dir;
+    if (this.dark(nx, w.y)) return this.turn(w);
     let up = 0;
     while (up <= K.STEP_UP && this.solid(nx, w.y - 1 - up)) up++;
     if (up > K.STEP_UP) {
@@ -529,9 +610,12 @@ export class World {
 
   private finish(): void {
     if (!this.spawning || (this.spawned < this.def.count && !this.finale)) return;
-    const busy = this.wicks.some((w) => w.state !== 'gone' && !isPost(w));
+    const waiting = this.wicks.some((w) => w.state === 'wait');
+    const busy = this.wicks.some((w) => w.state !== 'gone' && w.state !== 'wait' && !isPost(w));
     if (busy) return;
     const posts = this.wicks.filter(isPost);
+    // Someone in the dark needs a light: a post may be theirs, an echo may still bring one, or an order can.
+    if (waiting && !this.won && (posts.length || this.ghosts.length || this.turns || JOBS.some((j) => this.jobs[j] > 0))) return;
     if (posts.length) {
       // Nobody left to guide: beacons and bouncers get up and head home too.
       for (const w of posts) {
@@ -540,6 +624,7 @@ export class World {
       }
       return;
     }
+    if (this.turns && !this.won && !this.finale) return;
     this.over = true;
     this.events.push({ kind: 'over', won: this.won });
   }
@@ -548,6 +633,6 @@ export class World {
     const w = this.wicks.map((c) => `${c.x},${c.y},${c.dir},${c.state},${c.t}`).join('|');
     let h = 5381;
     for (let i = 0; i < w.length; i++) h = (Math.imul(h, 33) ^ w.charCodeAt(i)) >>> 0;
-    return `${this.tick}:${this.saved}:${this.lost}:${h}:${this.terrain.hash()}`;
+    return `${this.tick}:${this.epoch}:${this.saved}:${this.lost}:${h}:${this.terrain.hash()}`;
   }
 }

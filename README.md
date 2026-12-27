@@ -10,6 +10,10 @@ It belongs to the genre that *Lemmings* started in 1991, but it is its own game:
 |---|---|
 | ![](docs/images/kiln-canyon.jpg) | ![](docs/images/glimmerdeep.jpg) |
 
+| Yesterlight: a beacon opens the dark | Yesterlight: turning back time |
+|---|---|
+| ![](docs/images/yesterlight.jpg) | ![](docs/images/turning-back.jpg) |
+
 ## Play it
 
 ```bash
@@ -24,15 +28,17 @@ npm run dev
 | 1 to 9 | Pick a job |
 | Click or tap | Give the job to a lantern, or call back a beacon or bouncer |
 | Space | Pause. You can give orders while paused |
-| Z (hold) | Rewind |
+| Z (hold) | Rewind: an undo, in every level |
+| T | Turn back: a move, in the levels that have it |
 | , and . | One step back or forward |
 | F, R | Speed, start again |
 | Drag, wheel, arrows | Look around, zoom |
 
 ## What is here
 
-- 12 levels in three worlds, plus a toy box with every job and no limits
-- 9 jobs, 3 medals per level
+- 18 levels in four worlds, plus a toy box with every job and no limits
+- 9 jobs, 4 medals per level, one of them for winning without rewinding
+- Puzzles with time (turn back, and your last run plays beside you as an echo) and with darkness
 - Rewind, a time bar, previews of what an order will do, orders in mid-air, watch your run
 - Everything drawn and played by code: no image or sound files
 - Mouse, touch and keyboard
@@ -48,6 +54,7 @@ npm run dev
 ```bash
 npm test          # rules, rewind, and every level's solution
 npm run levels    # play all solutions, print a table, write pictures to shots/
+npm run luck      # play every level hundreds of times at random: how often does luck win?
 ```
 
 With `npm run dev -- --port 5199` running and Playwright installed, `node tools/play.mjs` plays the game through its real interface, `node tools/shot.mjs out fern-3@330` takes pictures, and `node tools/audio.mjs out` measures the sound.

@@ -1,6 +1,6 @@
 import * as K from '../sim/constants';
 import type { Preview } from '../sim/preview';
-import { type Job, type LevelDef, type SimEvent, type Wick } from '../sim/types';
+import { type Echo, type Job, type LevelDef, type SimEvent, type Wick } from '../sim/types';
 import { type World, isActive } from '../sim/world';
 import { seeded } from './backdrop';
 import { JOB_COLOR, PLAIN, type RGB, THEMES, hex } from './palette';
@@ -12,6 +12,8 @@ const TINTS = Object.fromEntries(Object.entries(JOB_COLOR).map(([k, v]) => [k, h
 const PLAIN_TINT = hex(PLAIN);
 const RED: RGB = hex('#ff5a4f');
 const WHITE: RGB = [1, 1, 1];
+/** Echoes have lost their colour and kept their light. */
+const PAST = hex('#b9dcff');
 
 const STATE_JOB: Partial<Record<Wick['state'], Job>> = {
   beacon: 'beacon', bouncer: 'bouncer', bridge: 'bridger', shrug: 'bridger', tunnel: 'tunneler',
@@ -20,7 +22,7 @@ const STATE_JOB: Partial<Record<Wick['state'], Job>> = {
 /** Seconds one loop of each animation takes. */
 const LOOP: Record<Anim, number> = {
   walk: 0.42, fall: 0.35, drift: 1.6, flight: 0.5, climb: 0.55, hoist: 0.27, beacon: 1.8, bouncer: 2.2, sproing: 0.4,
-  bridge: K.PLANK_TICKS / K.TPS, shrug: 0.73, tunnel: 0.42, carve: 0.42, delve: 0.42, fuse: K.POP_FUSE / K.TPS, home: 0.5, splat: 0.3, sink: 1,
+  bridge: K.PLANK_TICKS / K.TPS, shrug: 0.73, wait: 2.6, tunnel: 0.42, carve: 0.42, delve: 0.42, fuse: K.POP_FUSE / K.TPS, home: 0.5, splat: 0.3, sink: 1,
 };
 const ONCE = new Set<Anim>(['hoist', 'shrug', 'fuse', 'splat', 'sproing']);
 
@@ -52,6 +54,8 @@ export class Stage {
   private flash = 0;
   private dawn = 0;
   private hearthPulse = 0;
+  /** 1 when time has just been turned back, fading to 0. */
+  private turned = 0;
   private sproing = new Map<number, number>();
   private squash = new Map<number, number>();
   private rnd = seeded(7);
@@ -66,7 +70,7 @@ export class Stage {
     this.fx.clear();
     this.sproing.clear();
     this.squash.clear();
-    this.dawn = this.flash = this.shake = this.hearthPulse = 0;
+    this.dawn = this.flash = this.shake = this.hearthPulse = this.turned = 0;
     this.r.setWorld(world.def.world);
     this.r.resetTerrain();
     this.r.syncTerrain(world.terrain);
@@ -169,6 +173,21 @@ export class Stage {
         });
         return this.sparks(e.x, e.y, 24, 150, PLAIN_TINT);
       }
+      case 'turnback': {
+        // Every light flies back to where it came from.
+        this.turned = 1;
+        this.sproing.clear();
+        this.squash.clear();
+        const from = this.def.hatches[0]!;
+        for (const p of e.from) this.sparks(p.x, p.y - 7, 9, 40, PLAIN_TINT, { x: from.x, y: from.y - 18 });
+        return this.sparks(hearth.x, hearth.y - 18, 22, 60, PLAIN_TINT, { x: from.x, y: from.y - 18 });
+      }
+      case 'fade':
+        for (const p of e.from) this.sparks(p.x, p.y - 7, 7, 26, PAST);
+        return;
+      case 'sit':
+        this.fx.emit({ f: this.r.props.puff, x: e.x, y: e.y - 1, life: 0.35, s0: 0.2, s1: 0.6, alpha: 0.25 });
+        return;
       case 'home':
         this.hearthPulse = 1;
         return this.sparks(e.x, e.y - 8, 14, 60, PLAIN_TINT, { x: hearth.x, y: hearth.y - 22 });
@@ -180,7 +199,7 @@ export class Stage {
     }
   }
 
-  private frameOf(w: Wick, alpha: number): { anim: Anim; k: number } {
+  private frameOf(w: Echo, alpha: number): { anim: Anim; k: number } {
     let anim = w.state as Anim;
     let t = (w.t + alpha) / K.TPS;
     if (w.state === 'bouncer') {
@@ -193,7 +212,7 @@ export class Stage {
     return { anim, k: ONCE.has(anim) ? Math.min(0.999, t / loop) : (t / loop) % 1 };
   }
 
-  tintOf(w: Wick): RGB {
+  tintOf(w: Echo): RGB {
     const j = STATE_JOB[w.state];
     return j ? TINTS[j] : PLAIN_TINT;
   }
@@ -204,6 +223,7 @@ export class Stage {
     this.shake = Math.max(0, this.shake - dt * 2.6);
     this.flash = Math.max(0, this.flash - dt * 2.2);
     this.hearthPulse = Math.max(0, this.hearthPulse - dt * 1.8);
+    this.turned = Math.max(0, this.turned - dt * 0.9);
   }
 
   draw(world: World, cam: Camera, alpha: number, o: Overlay, dt: number): void {
@@ -223,7 +243,7 @@ export class Stage {
     for (const h of def.hatches) glows.push({ x: h.x, y: h.y - 22, r: 46, color: warm, power: 0.45 });
     for (const l of def.lamps ?? []) glows.push({ x: l.x, y: l.y, r: 90, color: warm, power: 0.7 });
     const beacons = (def.lamps ?? []).map((l) => ({ x: l.x, y: l.y }));
-    const at = (w: Wick) => ({ x: w.px + (w.x - w.px) * alpha, y: w.py + (w.y - w.py) * alpha });
+    const at = (w: Echo) => ({ x: w.px + (w.x - w.px) * alpha, y: w.py + (w.y - w.py) * alpha });
     for (const w of world.wicks) {
       if (w.state === 'gone') continue;
       const p = at(w);
@@ -235,6 +255,17 @@ export class Stage {
       const dying = w.state === 'splat' || w.state === 'sink' ? Math.max(0, 1 - w.t / 14) : 1;
       const fuse = w.state === 'fuse' ? 1 + 2 * (w.t / K.POP_FUSE) : 1;
       glows.push({ x: p.x, y: p.y - 6, r: 25 * Math.sqrt(fuse), color: tint, power: 0.34 * dying * fuse });
+    }
+
+    // An echo starts to flicker two seconds before its run is over.
+    const left = Math.min(Infinity, ...world.echoEnds.filter((t) => t >= world.tick)) - world.tick;
+    const steady = left > 60 ? 1 : 0.55 + 0.45 * Math.sin(this.time * (10 + 20 * this.motion));
+    const ghosts = world.ghosts;
+    for (const w of ghosts) {
+      const p = at(w);
+      const shines = w.state === 'beacon';
+      if (shines) beacons.push({ x: w.x, y: w.y - 6 });
+      glows.push({ x: p.x, y: p.y - (shines ? 7 : 6), r: shines ? K.LIGHT_RADIUS * 1.12 : 20, color: PAST, power: (shines ? 0.62 : 0.17) * steady });
     }
 
     const sh = this.shake * this.shake * 3.2 * this.motion;
@@ -250,10 +281,12 @@ export class Stage {
       beacons,
       water: def.water ?? [],
       updrafts: def.updrafts ?? [],
+      dark: def.dark ?? [],
+      turned: this.turned * (0.35 + 0.65 * this.motion),
       flash: this.flash * (0.3 + 0.7 * this.motion),
       behind: () => {
         for (const l of def.lamps ?? []) r.propBatch.add(props.lamp, l.x, l.y, { tint: warm, glow: 1.5 });
-        for (const h of def.hatches) r.propBatch.add(props.hatch[world.tick >= K.HATCH_OPENS ? 1 : 0], h.x, h.y - 11, { tint: warm, glow: 1.25, rot: Math.sin(this.time * 0.9) * 0.012 * this.motion });
+        for (const h of def.hatches) r.propBatch.add(props.hatch[world.age >= K.HATCH_OPENS || world.epoch ? 1 : 0], h.x, h.y - 11, { tint: warm, glow: 1.25, rot: Math.sin(this.time * 0.9) * 0.012 * this.motion });
         for (const e of def.hearths) {
           const s = 1 + 0.05 * this.hearthPulse;
           r.propBatch.add(props.hearth, e.x, e.y + 0.6, { tint: warm, glow: 1.15 + 0.45 * this.dawn + 0.5 * this.hearthPulse, sx: 2 - s, sy: s });
@@ -261,12 +294,12 @@ export class Stage {
       },
       front: () => {
         for (const p of this.plants) {
-          if (!p.alive) continue;
-          if (world.terrain.get(Math.round(p.x), Math.round(p.y)) === 0) {
-            p.alive = false;
+          const rooted = world.terrain.get(Math.round(p.x), Math.round(p.y)) !== 0;
+          const torn = p.alive && !rooted;
+          p.alive = rooted;
+          if (torn)
             this.spread(5, (q) => this.fx.emit({ f: props.leaf, x: p.x, y: p.y - 5, vx: (q() - 0.5) * 40, vy: -20 * q(), g: 34, drag: 1, spin: 3, rot: q() * 6, life: 1.4 + q(), s0: 0.7, s1: 0.6, tint: hex(theme.top), flutter: 24 }));
-            continue;
-          }
+          if (!rooted) continue;
           // Plants bend away from anyone brushing past.
           let push = 0;
           for (const w of world.wicks) if (isActive(w) && Math.abs(w.y - p.y) < 8 && Math.abs(w.x - p.x) < 7) push = w.dir * 2.4;
@@ -281,7 +314,20 @@ export class Stage {
           const p = at(w);
           r.propBatch.add(props.dot, p.x, p.y - 7, { tint: this.tintOf(w), scale: w.state === 'beacon' ? 7 : 4, alpha: 0.42, glow: 1.2, flat: 1 });
         }
+        for (const w of ghosts) {
+          const p = at(w);
+          if (w.state === 'beacon') r.propBatch.add(props.dot, p.x, p.y - 7, { tint: PAST, scale: 9, alpha: 0.75 * steady, glow: 1.5, flat: 1 });
+        }
         r.propBatch.flush(clip, ambient, this.lightTex());
+        for (const w of ghosts) {
+          const { anim, k } = this.frameOf(w, alpha);
+          const frames = r.wicks[anim];
+          const p = at(w);
+          const home = w.state === 'home' ? Math.min(1, w.t / 26) : 0;
+          r.wickBatch.add(frames[Math.floor(k * frames.length) % frames.length]!, p.x, p.y, {
+            flip: w.dir < 0, tint: PAST, glow: w.state === 'beacon' ? 1.7 : 1.15, flat: 1, alpha: (w.state === 'beacon' ? 0.9 : 0.4) * steady * (1 - home),
+          });
+        }
         for (const w of world.wicks) {
           if (w.state === 'gone') continue;
           const { anim, k } = this.frameOf(w, alpha);
@@ -302,11 +348,20 @@ export class Stage {
           pips.forEach((c, i) => r.propBatch.add(props.scrap, p.x + (i - (pips.length - 1) / 2) * 3.4, p.y - 16.5, { tint: c, scale: 0.62, rot: 0.7, flat: 1, glow: 1.1 }));
         }
         r.wickBatch.flush(clip, ambient, this.lightTex());
-        this.overlay(world, o, at);
       },
       sparks: () => {
+        this.overlay(world, o, at);
         this.fx.draw(r.propBatch, false);
         r.propBatch.flush(clip, ambient, this.lightTex());
+        if (this.turned) {
+          // A great clock face over the picture, running the wrong way.
+          const t = this.turned;
+          const size = (1.5 + (1 - t) * 1.3) * (r.canvas.height / view.zoom / 100);
+          const look = { tint: warm, flat: 1, glow: 1.3, alpha: 0.55 * t * t };
+          r.propBatch.add(props.dial, view.x, view.y, { ...look, scale: size, rot: t * 0.7 * this.motion });
+          r.propBatch.add(props.hand, view.x, view.y, { ...look, scale: size, rot: t * t * 14 * this.motion });
+          r.propBatch.add(props.hand, view.x, view.y, { ...look, scale: size * 0.68, rot: 2 + t * t * 1.4 * this.motion });
+        }
         this.fx.draw(r.propBatch, true);
       },
     });
@@ -316,7 +371,7 @@ export class Stage {
   }
 
   /** The selected lantern and a dotted trail of where an order would take it. */
-  private overlay(world: World, o: Overlay, at: (w: Wick) => { x: number; y: number }): void {
+  private overlay(world: World, o: Overlay, at: (w: Echo) => { x: number; y: number }): void {
     if (o.hover === null) return;
     const w = world.wicks[o.hover];
     if (!w || w.state === 'gone') return;
@@ -326,6 +381,12 @@ export class Stage {
     b.add(props.reticle, p.x, p.y - 6.5, { tint, rot: this.time * 1.4 * this.motion, scale: 0.95, flat: 1, glow: 1.3 });
     if (!o.ok && o.job) b.add(props.cross, p.x, p.y - 20, { tint: RED, flat: 1, scale: 0.7 });
     if (o.ok && o.job) b.add(props.arrow, p.x, p.y - 20 - Math.abs(Math.sin(this.time * 5)) * 1.5, { tint, flat: 1, glow: 1.3, scale: 0.8 });
+    // Where light is a rule, show how far a new beacon would reach.
+    if (o.ok && o.job === 'beacon' && (this.def.dark || this.def.world === 'glimmer'))
+      for (let i = 0; i < 56; i++) {
+        const a = (i / 56) * Math.PI * 2 + this.time * 0.08 * this.motion;
+        b.add(props.dot, p.x + Math.cos(a) * K.LIGHT_RADIUS, p.y - 6 + Math.sin(a) * K.LIGHT_RADIUS, { tint, flat: 1, glow: 1.5, alpha: 0.8, scale: 0.4 });
+      }
     const path = o.preview?.path;
     if (!path || !o.ok) return;
     path.forEach((q, i) => {

@@ -25,6 +25,7 @@ export type State =
   | 'bouncer'
   | 'bridge'
   | 'shrug'
+  | 'wait'
   | 'tunnel'
   | 'carve'
   | 'delve'
@@ -62,6 +63,9 @@ export interface Wick {
   fy: number;
 }
 
+/** One lantern in the echo of an earlier run: enough to draw it and to know whether it shines. */
+export type Echo = Readonly<Pick<Wick, 'id' | 'x' | 'y' | 'px' | 'py' | 'dir' | 'state' | 't'>>;
+
 export interface Rect {
   x: number;
   y: number;
@@ -90,7 +94,7 @@ export type Shape = { mat?: Mat; cut?: boolean } & (
   | { kind: 'ground'; pts: [number, number][]; to?: number; rough?: number }
 );
 
-export type WorldId = 'fern' | 'kiln' | 'glimmer';
+export type WorldId = 'fern' | 'kiln' | 'glimmer' | 'yester';
 
 export interface LevelDef {
   id: string;
@@ -112,12 +116,18 @@ export interface LevelDef {
   water?: Rect[];
   updrafts?: Rect[];
   lamps?: Lamp[];
+  /** Where it is pitch dark: nobody walks there unless a bright light reaches it. */
+  dark?: Rect[];
+  /** How often time can be turned back. */
+  turns?: number;
 }
 
 export type Command =
   | { t: number; kind: 'assign'; id: number; job: Job }
   | { t: number; kind: 'recall'; id: number }
   | { t: number; kind: 'rush'; on: boolean }
+  /** Everyone back to the hatch. The ground keeps its changes, and this run stays on as an echo. */
+  | { t: number; kind: 'turnback' }
   | { t: number; kind: 'finale' };
 
 /** What just happened, for sound and effects. The simulation never reads these back. */
@@ -128,6 +138,10 @@ export type SimEvent =
   | { kind: 'recall'; x: number; y: number; id: number }
   | { kind: 'plank'; x: number; y: number; id: number; n: number; dir: Dir }
   | { kind: 'shrug'; x: number; y: number; id: number }
+  | { kind: 'sit'; x: number; y: number; id: number }
+  | { kind: 'turnback'; from: { x: number; y: number }[] }
+  /** An echo has reached the end of its run. Its light goes with it. */
+  | { kind: 'fade'; from: { x: number; y: number }[] }
   | { kind: 'dig'; x: number; y: number; id: number; how: 'tunnel' | 'carve' | 'delve' }
   | { kind: 'clink'; x: number; y: number; id: number }
   | { kind: 'turn'; x: number; y: number; id: number }

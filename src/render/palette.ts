@@ -29,6 +29,8 @@ export interface Theme {
   plank: string;
   water: string;
   scraps: string[];
+  /** 0..1: how much darker than usual it is before anyone gets home. */
+  night?: number;
 }
 
 export const THEMES: Record<WorldId, Theme> = {
@@ -64,5 +66,17 @@ export const THEMES: Record<WorldId, Theme> = {
     plank: '#ffd9b0',
     water: '#1d9c9c',
     scraps: ['#40358c', '#6fe0dc', '#6a5ac0', '#322873'],
+  },
+  yester: {
+    glow: '#ffeec2',
+    sky: '#8fbbe6',
+    layers: ['#6c9bd0', '#4672b0', '#2e5088'],
+    sheets: ['#34588f', '#284678', '#1f3763', '#172a4f'],
+    top: '#f2c868',
+    rock: '#8790a6',
+    plank: '#ffe2ad',
+    water: '#2f7fb8',
+    scraps: ['#2b4a7e', '#f2c868', '#4672b0', '#1f3763'],
+    night: 0.42,
   },
 };

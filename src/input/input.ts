@@ -101,6 +101,7 @@ export function bindInput(game: Game, menu: () => void): void {
       f: () => !e.repeat && game.cycleSpeed(),
       r: () => !e.repeat && game.restart(),
       z: () => !e.repeat && game.holdRewind(true),
+      t: () => !e.repeat && game.turnBack(),
       '.': () => game.stepOnce(),
       ',': () => { game.paused = true; game.seek(game.timeline.tick - 1); },
       ArrowLeft: () => game.view.pan(pan, 0),

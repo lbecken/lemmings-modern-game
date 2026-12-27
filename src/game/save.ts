@@ -6,8 +6,11 @@ export interface Settings {
   previews: boolean;
   follow: boolean;
 }
+/** 1: enough home. 2: everyone who can be saved. 4: fewest orders. 8: won without rewinding. */
+export const MEDALS = [1, 2, 4, 8];
+
 interface Data {
-  /** Medals per level: 1 goal, 2 everyone, 4 par. */
+  /** Medals per level, added up. See MEDALS. */
   medals: Record<string, number>;
   settings: Settings;
 }
