@@ -30,7 +30,7 @@ export interface GameEvents {
   frame(): void;
 }
 
-const DEMOS = ['fern-3', 'kiln-1', 'glimmer-1', 'fern-1', 'kiln-4'];
+const DEMOS = ['fern-3', 'kiln-1', 'glimmer-3', 'fern-1', 'kiln-4', 'glimmer-1'];
 
 /** One running level: ties the simulation to picture, sound, time controls and the pointer. */
 export class Game {

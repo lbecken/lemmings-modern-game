@@ -4,7 +4,7 @@ const svg = (d: string) => `<svg viewBox="0 0 24 24" aria-hidden="true" fill="no
 
 export const JOB_ICON: Record<Job, string> = {
   climber: svg('<path d="M19 3v18M11 20V6M6.5 10.5 11 6l4 4.5"/>'),
-  drifter: svg('<path d="M5 10a7 7 0 0 1 14 0c0 3-3.4 5-4.6 7H9.6C8.4 15 5 13 5 10zM10 21h4"/>'),
+  drifter: svg('<path d="M3.5 11a8.5 8.5 0 0 1 17 0zM3.5 11 12 20.5 20.5 11M12 11v9.5"/>'),
   beacon: svg('<circle cx="12" cy="12" r="3.6" fill="currentColor"/><path d="M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5M5.3 5.3 7 7M17 17l1.7 1.7M5.3 18.7 7 17M17 7l1.7-1.7"/>'),
   bridger: svg('<path d="M3 20h5v-5h5v-5h5V5h3.5"/>'),
   tunneler: svg('<path d="M3 12h13M12 7.5l4.5 4.5-4.5 4.5M21 4v16"/>'),

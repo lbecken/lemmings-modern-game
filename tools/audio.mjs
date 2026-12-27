@@ -1,7 +1,8 @@
 // Render the music and effects offline in a real browser and measure them: node tools/audio.mjs <out-dir>
 import { createRequire } from 'node:module';
 import { mkdirSync, writeFileSync } from 'node:fs';
-const { chromium } = createRequire('/')('playwright');
+// A local Playwright if there is one, else the one installed for the machine.
+const { chromium } = await import('playwright').catch(() => createRequire('/')('playwright'));
 const out = process.argv[2];
 mkdirSync(out, { recursive: true });
 const b = await chromium.launch();

@@ -20,7 +20,7 @@ describe.each(LEVELS.map((l) => [l.id, l] as const))('%s', (id, def) => {
   });
   it('replays from its command list alone', () => {
     const again = new Timeline(new World(def), timeline.commands);
-    while (!again.world.over) again.step();
+    while (!again.world.over && again.tick < 6000) again.step();
     expect(again.world.hash()).toBe(timeline.world.hash());
   });
 });

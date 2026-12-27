@@ -1,7 +1,8 @@
 // Drive the dev build in a real browser and save pictures: node tools/shot.mjs <out-dir> <scene...>
 import { createRequire } from 'node:module';
 import { mkdirSync } from 'node:fs';
-const { chromium } = createRequire('/')('playwright');
+// A local Playwright if there is one, else the one installed for the machine.
+const { chromium } = await import('playwright').catch(() => createRequire('/')('playwright'));
 const [out, ...want] = process.argv.slice(2);
 mkdirSync(out, { recursive: true });
 const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });

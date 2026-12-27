@@ -245,6 +245,28 @@ export const LEVELS: LevelDef[] = [
     hatches: [{ x: 246, y: 96, dir: 1 }],
     hearths: [{ x: 580, y: 198 }],
   },
+  {
+    id: 'glimmer-3',
+    name: 'Two who stay',
+    world: 'glimmer',
+    hint: 'An order given in mid-air starts on the exact spot where you land.',
+    size: [640, 270],
+    count: 14,
+    need: 11,
+    every: 34,
+    jobs: { bouncer: 1, beacon: 1 },
+    best: 12,
+    par: 2,
+    terrain: [
+      { kind: 'ground', pts: [[0, 184], [90, 192], [210, 188]] },
+      { kind: 'ground', pts: [[354, 182], [480, 176], [640, 184]] },
+      { kind: 'rect', x: 268, y: 182, w: 86, h: 10, mat: glimmer },
+      { kind: 'poly', pts: [[380, 0], [470, 0], [450, 60], [424, 92], [404, 50]] },
+    ],
+    hatches: [{ x: 60, y: 130, dir: 1 }],
+    hearths: [{ x: 560, y: 179 }],
+    lamps: [{ x: 290, y: 122 }],
+  },
 ];
 
 export const levelById = (id: string) => (id === TOYBOX.id ? TOYBOX : LEVELS.find((l) => l.id === id));

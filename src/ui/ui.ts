@@ -26,6 +26,8 @@ export class UI {
   private marks = '';
   private heroAt = 0;
   private hero: 'home' | 'shrug' = 'home';
+  /** Lanterns home at the last look, when that changed, and whether we have offered help since. */
+  private quiet = { saved: 0, since: 0, told: false };
 
   constructor(private game: Game) {
     this.build();
@@ -58,7 +60,7 @@ export class UI {
       </div>
       <div id="tip" hidden></div>
       <div class="view" id="title"><div><h1>${GAME.title}</h1><p>${GAME.tagline}</p></div>
-        <div class="row"><button class="big hot" id="t-play">Play</button><button class="big" id="t-levels">Levels</button><button class="big" id="t-toy">Toy box</button><button class="big" id="t-guide">How to play</button><button class="big" id="t-set">Settings</button></div></div>
+        <div class="row" id="t-buttons"><button class="big hot" id="t-play">Play</button><button class="big" id="t-levels">Levels</button><button class="big" id="t-toy">Toy box</button><button class="big" id="t-guide">How to play</button><button class="big" id="t-set">Settings</button></div></div>
       <div class="view" id="levels" hidden></div>
       <div class="view veil" id="results" hidden></div>
       <div class="view veil" id="panel" hidden></div>`,
@@ -117,7 +119,7 @@ export class UI {
   private layout(): void {
     const dock = document.querySelector<HTMLElement>('.dock')!;
     const c = this.game.canvas;
-    this.game.view.resize(c.clientWidth, c.clientHeight, $('hud').hidden ? 40 : dock.offsetHeight - 14);
+    this.game.view.resize(c.clientWidth, c.clientHeight, $('hud').hidden ? (c.clientWidth < 700 ? $('t-buttons').offsetHeight + 60 : 40) : dock.offsetHeight - 14);
   }
 
   // ---- Views ----
@@ -215,6 +217,13 @@ export class UI {
     this.drawJobs();
     if (performance.now() > this.sayUntil) $('say').classList.add('off');
 
+    // Nothing has happened for forty seconds: say what can be done about it.
+    if (w.saved !== this.quiet.saved || w.tick < this.quiet.since) this.quiet = { saved: w.saved, since: w.tick, told: false };
+    if (!this.quiet.told && game.def !== TOYBOX && w.spawned >= game.def.count && !w.over && w.tick - Math.max(this.quiet.since, game.timeline.commands.at(-1)?.t ?? 0) > TPS * 40) {
+      this.quiet.told = true;
+      this.say(w.won ? 'You have enough home. The firework button ends the level.' : 'Going round in circles? Rewind and try an earlier order, or start again.', 7000);
+    }
+
     // One pip per lantern: home first, then out, waiting and lost.
     const lost = w.lost;
     const out = w.wicks.filter(isActive).length;
@@ -224,7 +233,7 @@ export class UI {
       const keep = p.classList.contains('goal') ? 'goal ' : '';
       if (p.className !== keep + c) p.className = keep + c;
     });
-    const tally = `<strong>${w.saved}</strong> home, ${game.def.need} needed`;
+    const tally = `<strong>${w.saved}</strong> home${game.def === TOYBOX ? '' : `, ${game.def.need} needed`}`;
     if ($('tally').innerHTML !== tally) $('tally').innerHTML = tally;
 
     $('b-pause').innerHTML = game.paused ? ICON.play : ICON.pause;

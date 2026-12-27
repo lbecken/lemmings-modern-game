@@ -39,4 +39,8 @@ export const SOLUTIONS: Record<string, Cue[]> = {
     { id: 0, job: 'beacon' },
     { id: 0, job: 'recall', t: 1100 },
   ],
+  'glimmer-3': [
+    { id: 0, job: 'bouncer', x: 203, dir: 1 },
+    { id: 1, job: 'beacon', state: 'flight' },
+  ],
 };

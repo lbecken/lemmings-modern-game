@@ -1,7 +1,8 @@
 // Play the game through its real interface, the way a person would: node tools/play.mjs [url]
 import { createRequire } from 'node:module';
 import assert from 'node:assert/strict';
-const { chromium } = createRequire('/')('playwright');
+// A local Playwright if there is one, else the one installed for the machine.
+const { chromium } = await import('playwright').catch(() => createRequire('/')('playwright'));
 const url = process.argv[2] ?? 'http://127.0.0.1:5199/';
 const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 const errors = [];
@@ -94,7 +95,7 @@ await step('menu, guide, settings and levels open and close', async () => {
   await p.click('#s-ok');
   await p.keyboard.press('Escape');
   await p.click('#p-levels');
-  assert.equal(await p.locator('.level').count(), 11);
+  assert.equal(await p.locator('.level').count(), 12);
   assert.equal(await p.locator('.level.done').count(), 1);
 });
 await step('medals and settings survive a reload', async () => {
