@@ -174,7 +174,8 @@ export class UI {
     $('pips').innerHTML = Array.from({ length: game.def.count }, (_, i) => `<i class="${i + 1 === game.def.need && game.def.need < game.def.count ? 'goal' : ''}"></i>`).join('');
     $('pips').hidden = game.def.count > 20;
     this.pips = [...$('pips').children] as HTMLElement[];
-    this.marks = '';
+    // Clear the bar itself too. Emptying only the note of what is on it leaves the old marks standing.
+    $('marks').innerHTML = this.marks = '';
     this.told.clear();
     const jobs = $('jobs');
     jobs.innerHTML = '';

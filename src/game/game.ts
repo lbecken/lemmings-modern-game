@@ -106,11 +106,14 @@ export class Game {
     this.endAt = 0;
     this.rewinding = 0;
   }
+  /** A clean level: no orders, no marks, every job back. Also ends watching, so orders can be given again. */
   restart(): void {
+    if (this.mode === 'demo') return;
+    this.mode = 'play';
     this.rewound = false;
-    const auto = this.view.auto;
+    this.job = this.available[0] ?? null;
     this.begin(new Timeline(new World(this.def)));
-    this.view.auto = auto;
+    this.view.goTo(this.def.hatches[0]!.x);
     this.on.loaded?.();
   }
   nextDemo(): void {

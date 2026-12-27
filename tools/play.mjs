@@ -154,6 +154,39 @@ const time = async () => {
     await q.waitForSelector('#results:not([hidden])', { timeout: 45000 });
     assert.equal(await q.locator('.goals .got').count(), 4);
   });
+  await step('start again leaves nothing of the old run, also after watching it', async () => {
+    const now = () => q.evaluate(() => { const g = window.game; return { mode: g.mode, orders: g.timeline.commands.length, marks: document.querySelectorAll('#marks > *').length, delvers: g.world.jobs.delver, dug: g.world.terrain.get(222, 150) === 0, early: g.world.tick < 60 }; });
+    const fresh = { mode: 'play', orders: 0, marks: 0, delvers: 3, dug: false, early: true };
+    const run = async () => {
+      await q.evaluate(() => window.ui.play('fern-1'));
+      await q.evaluate(() => { const g = window.game; while (!(g.world.wicks[0]?.x >= 220)) g.timeline.step(); g.issue({ kind: 'assign', id: 0, job: 'delver' }); for (let i = 0; i < 90; i++) g.timeline.step(); });
+      await q.waitForFunction(() => document.querySelectorAll('#marks > *').length === 1);
+      assert.equal((await now()).dug, true);
+    };
+    const finish = async () => { await q.evaluate(() => { const g = window.game; while (!g.world.over) g.timeline.step(); }); await q.waitForSelector('#results:not([hidden])', { timeout: 20000 }); };
+    // A few frames, so that a mark which comes back would be seen.
+    const settled = async () => { await q.evaluate(() => new Promise((ok) => { let n = 4; const f = () => (n-- ? requestAnimationFrame(f) : ok()); f(); })); return now(); };
+    await run();
+    await q.click('#b-restart');
+    assert.deepEqual(await settled(), fresh);
+    await run();
+    await q.keyboard.press('r');
+    assert.deepEqual(await settled(), fresh);
+    await run();
+    await q.keyboard.press('Escape');
+    await q.click('#p-again');
+    assert.deepEqual(await settled(), fresh);
+    await run();
+    await finish();
+    await q.click('#r-again');
+    assert.deepEqual(await settled(), fresh);
+    await run();
+    await finish();
+    await q.click('#r-watch');
+    await q.waitForFunction(() => window.game.mode === 'watch' && window.game.world.tick > 5);
+    await q.click('#b-restart');
+    assert.deepEqual(await settled(), fresh);
+  });
   await step('a run with a rewind in it wins every medal but one', async () => {
     await q.evaluate(() => window.ui.play('fern-1'));
     await q.evaluate(() => { const g = window.game; for (let i = 0; i < 200; i++) g.timeline.step(); g.seek(150); });
