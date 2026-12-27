@@ -266,3 +266,48 @@ describe('the dark', () => {
     expect(tl.world.won).toBe(false);
   });
 });
+
+describe('cold lamps', () => {
+  const lamps = [{ x: 118, y: 138, cold: true }];
+  const dark = [{ x: 122, y: 60, w: 60, h: 90 }];
+
+  it('stay dark until somebody touches them, then open the way', () => {
+    const tl = start({ lamps, dark });
+    expect(tl.world.dark(130, 150)).toBe(true);
+    until(tl, () => tl.world.burning[0]!);
+    expect(Math.abs(tl.world.wicks[0]!.x - 118)).toBeLessThanOrEqual(5);
+    expect(tl.world.dark(130, 150)).toBe(false);
+    until(tl, () => tl.world.over);
+    expect(tl.world.saved).toBe(1);
+  });
+  it('burn on after turning back, and go out again on a rewind', () => {
+    const tl = start({ lamps, dark, turns: 1 });
+    const before = tl.tick;
+    until(tl, () => tl.world.burning[0]!);
+    tl.issue({ kind: 'turnback' });
+    tl.step();
+    expect(tl.world.wicks.length).toBe(0);
+    expect(tl.world.dark(130, 150)).toBe(false);
+    tl.seek(before);
+    expect(tl.world.burning[0]).toBe(false);
+    expect(tl.world.dark(130, 150)).toBe(true);
+  });
+  it('are not lit for real by a preview or a copy', () => {
+    const tl = start({ lamps, dark });
+    preview(tl.world, 0, 'drifter');
+    const copy = tl.world.clone();
+    for (let i = 0; i < 120; i++) copy.step();
+    expect(copy.burning[0]).toBe(true);
+    expect(tl.world.burning[0]).toBe(false);
+  });
+  it('a lone beacon keeps shining while time can still be turned back', () => {
+    const tl = start({ turns: 1, hearths: [{ x: 300, y: 150 }] });
+    tl.issue({ kind: 'assign', id: 0, job: 'beacon' });
+    for (let i = 0; i < 200; i++) tl.step();
+    expect(tl.world.wicks[0]!.state).toBe('beacon');
+    expect(tl.world.stranded).toBe(true);
+    tl.issue({ kind: 'turnback' });
+    until(tl, () => tl.world.over);
+    expect(tl.world.saved).toBe(1);
+  });
+});

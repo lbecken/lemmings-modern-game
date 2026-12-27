@@ -23,6 +23,7 @@ export const ICON = {
   menu: svg('<path d="M4 7h16M4 12h16M4 17h16"/>'),
   rush: svg('<path d="M12 3v9M8 8.5l4 4 4-4M6 16h12M8 20.5h8"/>'),
   dark: svg('<path d="M19.5 14.5A8 8 0 0 1 9.5 4.5a8 8 0 1 0 10 10z" fill="currentColor"/>'),
+  lamp: svg('<path d="M12 2.5v4M8.5 6.5h7M9 18.5h6"/><path d="M12 6.5c5.5 0 5.5 12 0 12s-5.5-12 0-12z" fill="currentColor"/>'),
   turn: svg('<path d="M5.2 8.2A8 8 0 1 1 4 12M4.6 3.8v4.6h4.6M12 7.5V12l3 2.2"/>'),
   finale: svg('<path d="M12 13v8M12 13C12 8 8 7 5 8M12 13c0-5 4-6 7-5M12 13c0-4-1-7-4-9M12 13c0-4 1-7 4-9"/>'),
 };

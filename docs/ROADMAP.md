@@ -12,17 +12,18 @@ Each step ends with something new to play. The order can change after every play
 - [x] Mouse, touch, keyboard
 - [x] A tested solution for every level
 
-## Done: time and darkness, a first test
+## Done: time and darkness
 
 - [x] Turning back as a move, with echoes of earlier runs
 - [x] Darkness as a rule, opened by light
-- [x] Yesterlight: 6 levels, its own look and music
+- [x] Yesterlight: 12 levels, its own look and music
+- [x] Cold lamps, lit by the first to reach them
 - [x] A fourth medal for winning without rewinding
-- [x] A probe that measures how far luck gets you
+- [x] Probes that measure how far luck gets you, and how exact the timing has to be
 
 ## Next: make it feel great
 
-- [ ] Playtest all 18 levels, then tune timing, crowd size and difficulty
+- [ ] Playtest all 24 levels, then tune timing, crowd size and difficulty
 - [ ] Tighten the levels that luck can win: "One bright idea" (42% of random runs) and "Lights off" (11%)
 - [ ] Listen to the music and effects on real speakers. So far they have only been measured
 - [ ] Try it on real phones and laptops, for speed and for aiming with a finger

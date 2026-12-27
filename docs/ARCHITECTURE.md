@@ -72,8 +72,9 @@ Artwork is drawn in code to two sheets at start-up (`wickArt.ts`, `propArt.ts`).
 3. Run `npm run levels fern-1` for a log and a picture of every path in `shots/`.
 4. Set `best` and `par` to what the solution achieves. `npm test` checks them.
 5. Run `npm run luck -- 1000 fern-1`. If random orders often win, the level has a leak.
+6. Run `npm run slack -- fern-1`. It gives each order at other moments and to other lanterns. `TIGHT` means the best chance is under a quarter of a second.
 
-`turns` allows turning back, and `dark` lists dark areas.
+`turns` allows turning back, and `dark` lists dark areas. A lamp with `cold: true` starts unlit.
 
 The play area is about 240 rows high. Keep the ground above row 215 so that the controls don't cover it.
 

@@ -28,7 +28,7 @@ export class Player {
     return this.i >= this.cues.length;
   }
   /** Issue every cue that is ready. Call once before each step. */
-  act(tl: Timeline): void {
+  act(tl: Pick<Timeline, 'tick' | 'world' | 'issue'>): void {
     while (!this.done) {
       const c = this.cues[this.i]!;
       if (c.job === 'turnback') {

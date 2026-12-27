@@ -294,7 +294,7 @@ export class Renderer {
 
     // Darkness hangs in front of everything and gives way to light, big or small.
     for (const r of s.dark) {
-      field(p.dark, { x: r.x - 8, y: r.y - 50, w: r.w + 16, h: h - r.y + 250 });
+      field(p.dark, { x: r.x - 8, y: r.y - 50, w: r.w + 16, h: r.h + 64 });
       p.dark.tex('uLight', 0, this.light.tex);
       p.dark.tex('uPaper', 1, this.paper);
       p.dark.f('uZone', r.x, r.y, r.w, r.h);
@@ -500,11 +500,11 @@ void main(){
 const DARK = `in vec2 vCell; in vec2 vScreen; out vec4 o;
 uniform sampler2D uLight, uPaper; uniform vec4 uZone; uniform vec3 uBeacon[8]; uniform float uTime;
 void main(){
-  // A heavy curtain: pleated, frayed at the sides, thinning out towards the top.
+  // A heavy curtain: pleated, frayed at the sides, thinning out towards the top, with a scalloped hem on the floor.
   float fray = (texture(uPaper, vCell * vec2(.004, .013)).r - .5) * 5.0 + sin(vCell.y * .09 + uTime * .6) * .7;
   float side = min(vCell.x - uZone.x, uZone.x + uZone.z - vCell.x);
   float cover = smoothstep(-1.6, 1.6, side + fray * .5) * smoothstep(-46.0, 14.0, vCell.y - uZone.y);
-  cover *= 1.0 - .35 * smoothstep(uZone.y + uZone.w + 10.0, uZone.y + uZone.w + 90.0, vCell.y);
+  cover *= smoothstep(6.0, 3.5, vCell.y - uZone.y - uZone.w - 2.6 * abs(sin(vCell.x * .21)) + fray * .3);
   float bright = 0.0, rim = 0.0;
   for (int i = 0; i < 8; i++) if (uBeacon[i].z > 0.0) {
     float d = distance(vCell, uBeacon[i].xy) - uBeacon[i].z;

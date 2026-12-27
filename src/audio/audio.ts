@@ -253,6 +253,11 @@ export class Sound {
       case 'fade':
         [7, 4, 2].forEach((s, i) => this.tone({ f: this.note(s, 2), to: this.note(s - 2, 2), t: i * 0.09, dur: 0.6, gain: 0.07, wet: 0.6 }));
         return;
+      case 'lamp':
+        // A match, then the glass begins to ring.
+        this.hiss({ f: 1200, to: 4200, q: 0.8, dur: 0.22, gain: 0.2, attack: 0.02, wet: 0.2 });
+        [0, 4, 7, 9].forEach((s, i) => this.tone({ f: this.note(s, 1), t: 0.1 + i * 0.06, dur: 1.1, gain: 0.11, fm: [2, 0.8], wet: 0.6 }));
+        return;
       case 'sit':
         if (!this.often('sit', 0.5)) this.chirp(0, 'oh');
         return;

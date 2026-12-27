@@ -235,7 +235,7 @@ export class UI {
     if (performance.now() > this.sayUntil) $('say').classList.add('off');
 
     if (game.mode === 'play') {
-      if (w.stranded) this.once(`stranded ${w.turns}`, 'Nobody is left out there. <strong>Turn back</strong> and they all start over. What you dug and built stays.', 9000);
+      if (w.stranded) this.once(`stranded ${w.turns}`, w.out ? 'Only your light is left out there. <strong>Turn back</strong> and it becomes an echo, or tap it to send it on.' : `Nobody is left out there. <strong>Turn back</strong> and they all start over. What you ${game.def.lamps ? 'dug, built and lit' : 'dug and built'} stays.`, 9000);
       if (w.wicks.some((c) => c.state === 'wait')) this.once('dark', 'Caught in the dark. They sit and wait until a bright light reaches them.', 5000);
       if (game.rewound && !((save.data.medals[game.def.id] ?? 0) & 8) && game.def !== TOYBOX) this.once('rewound', 'Rewinding is always allowed. One medal is for winning without it.', 4000);
     }
@@ -356,9 +356,10 @@ export class UI {
       'How to play',
       `<p>The ${GAME.many} walk forwards until something turns them round. Pick a job, then tap a ${GAME.one}. Get enough of them to the big paper house.</p>
       <div class="guide">${JOBS.map((j) => `<div style="--c:${JOB_COLOR[j]}"><i>${JOB_ICON[j]}</i><p><strong>${JOB_INFO[j].name}.</strong> ${JOB_INFO[j].text}</p></div>`).join('')}
-      <div style="--c:#cfe4fb"><i>${ICON.turn}</i><p><strong>Turn back.</strong> A move, only in some levels. Everyone starts over from the hatch, but what you dug and built stays. An echo of the last run plays beside you: it touches nothing, and its beacons still shine.</p></div>
+      <div style="--c:#cfe4fb"><i>${ICON.turn}</i><p><strong>Turn back.</strong> A move, only in some levels. Everyone starts over from the hatch, but what you dug, built and lit stays. An echo of the last run plays beside you: it touches nothing, and its beacons still shine.</p></div>
       <div style="--c:#fff3da"><i>${ICON.rewind}</i><p><strong>Rewind.</strong> An undo, in every level. It takes your orders back as well. One medal is for winning without it.</p></div>
-      <div style="--c:#7f86b8"><i>${ICON.dark}</i><p><strong>The dark.</strong> Nobody walks into it. A bright light, from a beacon, a lamp or an echo, opens the way. Anyone at work carries on regardless.</p></div></div>
+      <div style="--c:#7f86b8"><i>${ICON.dark}</i><p><strong>The dark.</strong> Nobody walks into it. A bright light, from a beacon, a lamp or an echo, opens the way. Anyone at work carries on regardless.</p></div>
+      <div style="--c:#ffd98a"><i>${ICON.lamp}</i><p><strong>Cold lamps.</strong> The first to touch one lights it, even by falling past. It burns for good, also after turning back.</p></div></div>
       <p class="keys"><b>1 to 9</b> jobs, <b>Space</b> pause, <b>Z</b> rewind, <b>T</b> turn back, <b>F</b> speed, <b>R</b> start again, <b>, and .</b> one step back or forward, <b>wheel</b> zoom, <b>drag</b> look around. You can give orders while paused.</p>
       <div class="row"><button class="big hot" id="g-ok">Got it</button></div>`,
     );

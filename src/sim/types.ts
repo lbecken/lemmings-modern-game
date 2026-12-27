@@ -84,6 +84,8 @@ export interface Hearth {
 export interface Lamp {
   x: number;
   y: number;
+  /** Dark until the first lantern touches it. Then it burns for good, even when time is turned back. */
+  cold?: boolean;
 }
 
 export type Shape = { mat?: Mat; cut?: boolean } & (
@@ -152,6 +154,7 @@ export type SimEvent =
   | { kind: 'sink'; x: number; y: number; id: number }
   | { kind: 'lost'; x: number; y: number; id: number }
   | { kind: 'pop'; x: number; y: number; id: number }
+  | { kind: 'lamp'; x: number; y: number; id: number }
   | { kind: 'home'; x: number; y: number; id: number; saved: number }
   | { kind: 'goal'; x: number; y: number }
   | { kind: 'over'; won: boolean };

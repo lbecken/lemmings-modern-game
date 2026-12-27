@@ -49,6 +49,8 @@ export class World {
   /** The current run, kept in case it becomes an echo. Copies share the list until one of them adds to it. */
   private past: Echo[][] = [];
   private pastLen = 0;
+  /** Which lamps burn, in the order of the level's list. */
+  burning: boolean[];
   private lights: { x: number; y: number }[] = [];
 
   constructor(
@@ -70,6 +72,7 @@ export class World {
       this.over = from.over;
       this.spawning = from.spawning;
       this.lights = from.lights.slice();
+      this.burning = from.burning;
       this.turns = from.turns;
       this.epoch = from.epoch;
       this.echoes = from.echoes;
@@ -78,6 +81,7 @@ export class World {
     } else {
       this.terrain = buildTerrain(def);
       this.turns = def.turns ?? 0;
+      this.burning = (def.lamps ?? []).map((l) => !l.cold);
       this.jobs = Object.fromEntries(JOBS.map((j) => [j, def.jobs[j] ?? 0])) as Record<Job, number>;
       this.findLights();
     }
@@ -106,9 +110,9 @@ export class World {
   get echoEnds(): number[] {
     return this.echoes.map((e) => this.epoch + e.length);
   }
-  /** Nobody is out and nobody is coming, but time can still be turned back. */
+  /** Nobody is coming and nobody but beacons and bouncers is out, but time can still be turned back. */
   get stranded(): boolean {
-    return !this.over && !this.won && this.turns > 0 && !this.finale && this.spawned >= this.def.count && this.out === 0;
+    return !this.over && !this.won && this.turns > 0 && !this.finale && this.spawned >= this.def.count && !this.wicks.some((w) => isActive(w) && !isPost(w));
   }
 
   // ---- Terrain queries ----
@@ -134,7 +138,7 @@ export class World {
   }
 
   private findLights(): void {
-    this.lights = (this.def.lamps ?? []).map((l) => ({ x: l.x, y: l.y }));
+    this.lights = (this.def.lamps ?? []).filter((_, i) => this.burning[i]).map((l) => ({ x: l.x, y: l.y }));
     for (const w of this.wicks) if (w.state === 'beacon') this.lights.push({ x: w.x, y: w.y - 6 });
     if (this.echoes.length) for (const e of this.ghosts) if (e.state === 'beacon') this.lights.push({ x: e.x, y: e.y - 6 });
   }
@@ -584,6 +588,12 @@ export class World {
       this.events.push({ kind: 'lost', x: w.x, y: this.def.size[1], id: w.id });
       return;
     }
+    (this.def.lamps ?? []).forEach((l, i) => {
+      if (this.burning[i] || Math.abs(l.x - w.x) > 5 || l.y > w.y + 2 || l.y < w.y - 16) return;
+      this.burning = this.burning.map((on, k) => on || k === i);
+      this.findLights();
+      this.events.push({ kind: 'lamp', x: l.x, y: l.y, id: w.id });
+    });
     for (const r of this.def.water ?? [])
       if (w.x >= r.x && w.x < r.x + r.w && w.y > r.y + 4 && w.y <= r.y + r.h + 16) {
         this.enter(w, 'sink');
@@ -616,6 +626,8 @@ export class World {
     const posts = this.wicks.filter(isPost);
     // Someone in the dark needs a light: a post may be theirs, an echo may still bring one, or an order can.
     if (waiting && !this.won && (posts.length || this.ghosts.length || this.turns || JOBS.some((j) => this.jobs[j] > 0))) return;
+    // With a turn in hand a post may be shining for the next run, so it stays until told otherwise.
+    if (posts.length && this.turns && !this.won && !this.finale) return;
     if (posts.length) {
       // Nobody left to guide: beacons and bouncers get up and head home too.
       for (const w of posts) {
@@ -633,6 +645,6 @@ export class World {
     const w = this.wicks.map((c) => `${c.x},${c.y},${c.dir},${c.state},${c.t}`).join('|');
     let h = 5381;
     for (let i = 0; i < w.length; i++) h = (Math.imul(h, 33) ^ w.charCodeAt(i)) >>> 0;
-    return `${this.tick}:${this.epoch}:${this.saved}:${this.lost}:${h}:${this.terrain.hash()}`;
+    return `${this.tick}:${this.epoch}:${this.burning.map(Number).join('')}:${this.saved}:${this.lost}:${h}:${this.terrain.hash()}`;
   }
 }

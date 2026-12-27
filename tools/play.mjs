@@ -88,7 +88,7 @@ const basics = async () => {
     await p.keyboard.press('Escape');
     assert(await p.isVisible('#p-go'));
     await p.click('#p-guide');
-    assert.equal(await p.locator('.guide div').count(), 12);
+    assert.equal(await p.locator('.guide div').count(), 13);
     await p.click('#g-ok');
     await p.keyboard.press('Escape');
     await p.click('#p-set');
@@ -96,7 +96,7 @@ const basics = async () => {
     await p.click('#s-ok');
     await p.keyboard.press('Escape');
     await p.click('#p-levels');
-    assert.equal(await p.locator('.level').count(), 18);
+    assert.equal(await p.locator('.level').count(), 24);
     assert.equal(await p.locator('.level.done').count(), 1);
   });
   await step('medals and settings survive a reload', async () => {
@@ -161,6 +161,27 @@ const time = async () => {
     await q.waitForSelector('#results:not([hidden])', { timeout: 45000 });
     assert.equal(await q.locator('.goals .got').count(), 3);
     assert.match(await q.textContent('.goals li:not(.got)'), /rewinding/);
+  });
+  await step('a bounce into the dark lights four cold lamps, and rewinding puts them out', async () => {
+    await q.evaluate(() => window.ui.play('yester-7'));
+    await q.evaluate(() => { const g = window.game; while (g.world.wicks[0]?.x !== 204) g.timeline.step(); g.paused = true; });
+    await q.waitForFunction(() => !window.game.view.glide);
+    const w = await where(q, 0);
+    await q.mouse.move(w.x, w.y);
+    await q.waitForFunction(() => window.game.hover === 0);
+    await q.mouse.down();
+    await q.mouse.up();
+    assert.equal((await where(q, 0)).state, 'bouncer');
+    const at = await q.evaluate(() => window.game.world.tick);
+    const lit = () => q.evaluate(() => window.game.world.burning.filter(Boolean).length);
+    assert.equal(await lit(), 0);
+    await q.evaluate(() => { const g = window.game; for (let i = 0; i < 340; i++) g.timeline.step(); });
+    assert.equal(await lit(), 4);
+    await q.evaluate((t) => window.game.seek(t), at);
+    assert.equal(await lit(), 0);
+    await q.evaluate(() => { const g = window.game; g.speed = 4; g.paused = false; });
+    await q.waitForSelector('#results:not([hidden])', { timeout: 45000 });
+    assert.equal(await q.locator('.goals .got').count(), 3);
   });
   await step('when everyone is lost, the level waits for a turn back', async () => {
     await q.evaluate(() => window.ui.play('yester-5'));

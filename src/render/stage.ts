@@ -14,6 +14,8 @@ const RED: RGB = hex('#ff5a4f');
 const WHITE: RGB = [1, 1, 1];
 /** Echoes have lost their colour and kept their light. */
 const PAST = hex('#b9dcff');
+/** A lamp nobody has lit yet. */
+const COLD = hex('#8f9ccf');
 
 const STATE_JOB: Partial<Record<Wick['state'], Job>> = {
   beacon: 'beacon', bouncer: 'bouncer', bridge: 'bridger', shrug: 'bridger', tunnel: 'tunneler',
@@ -185,6 +187,10 @@ export class Stage {
       case 'fade':
         for (const p of e.from) this.sparks(p.x, p.y - 7, 7, 26, PAST);
         return;
+      case 'lamp':
+        this.flash = Math.max(this.flash, 0.14);
+        this.ring(e.x, e.y, 0.4, 9, PLAIN_TINT, 0.7);
+        return this.sparks(e.x, e.y, 26, 90, PLAIN_TINT);
       case 'sit':
         this.fx.emit({ f: this.r.props.puff, x: e.x, y: e.y - 1, life: 0.35, s0: 0.2, s1: 0.6, alpha: 0.25 });
         return;
@@ -241,8 +247,8 @@ export class Stage {
     const warm = PLAIN_TINT;
     for (const e of def.hearths) glows.push({ x: e.x, y: e.y - 16, r: 64 + 40 * this.dawn + 14 * this.hearthPulse, color: warm, power: 0.55 + 0.5 * this.dawn + 0.5 * this.hearthPulse });
     for (const h of def.hatches) glows.push({ x: h.x, y: h.y - 22, r: 46, color: warm, power: 0.45 });
-    for (const l of def.lamps ?? []) glows.push({ x: l.x, y: l.y, r: 90, color: warm, power: 0.7 });
-    const beacons = (def.lamps ?? []).map((l) => ({ x: l.x, y: l.y }));
+    const beacons = (def.lamps ?? []).filter((_, i) => world.burning[i]).map((l) => ({ x: l.x, y: l.y }));
+    for (const l of beacons) glows.push({ ...l, r: 90, color: warm, power: 0.7 });
     const at = (w: Echo) => ({ x: w.px + (w.x - w.px) * alpha, y: w.py + (w.y - w.py) * alpha });
     for (const w of world.wicks) {
       if (w.state === 'gone') continue;
@@ -285,7 +291,7 @@ export class Stage {
       turned: this.turned * (0.35 + 0.65 * this.motion),
       flash: this.flash * (0.3 + 0.7 * this.motion),
       behind: () => {
-        for (const l of def.lamps ?? []) r.propBatch.add(props.lamp, l.x, l.y, { tint: warm, glow: 1.5 });
+        (def.lamps ?? []).forEach((l, i) => world.burning[i] && r.propBatch.add(props.lamp, l.x, l.y, { tint: warm, glow: 1.5 }));
         for (const h of def.hatches) r.propBatch.add(props.hatch[world.age >= K.HATCH_OPENS || world.epoch ? 1 : 0], h.x, h.y - 11, { tint: warm, glow: 1.25, rot: Math.sin(this.time * 0.9) * 0.012 * this.motion });
         for (const e of def.hearths) {
           const s = 1 + 0.05 * this.hearthPulse;
@@ -350,6 +356,12 @@ export class Stage {
         r.wickBatch.flush(clip, ambient, this.lightTex());
       },
       sparks: () => {
+        // Cold lamps hang in front of the dark, or nobody could plan for them.
+        (def.lamps ?? []).forEach((l, i) => {
+          if (world.burning[i]) return;
+          r.propBatch.add(props.lamp, l.x, l.y, { tint: COLD, glow: 0.8, flat: 0.8 });
+          r.propBatch.add(props.ring, l.x, l.y, { tint: COLD, flat: 1, glow: 1.2, scale: 0.75 + 0.08 * Math.sin(this.time * 2.4 + i) * this.motion, alpha: 0.55 });
+        });
         this.overlay(world, o, at);
         this.fx.draw(r.propBatch, false);
         r.propBatch.flush(clip, ambient, this.lightTex());

@@ -35,7 +35,7 @@ Fan-made engines added rewind, single steps, replays, and overlays that show wha
 3. **Nine jobs, and we stop there for a while.** New worlds bring new *places*, not more buttons.
 4. **No clock.** Time pressure comes from the crowd.
 5. **Failing is cheap, but not free of charge.** A lost run offers "rewind and fix it", not only "try again". One medal is for winning without it.
-6. **Every level is proven.** Each has a scripted solution that the tests replay. Doing nothing must never win, and luck should rarely win (`npm run luck`).
+6. **Every level is proven.** Each has a scripted solution that the tests replay. Doing nothing must never win, and luck should rarely win (`npm run luck`). Nor should it take reflexes: an order has a third of a second or more, or many shorter chances (`npm run slack`), and the pause button is always there.
 
 ## 4. Jobs
 
@@ -68,7 +68,7 @@ Each world adds one rule about the *place*.
 | Fernhollow | The basics: digging, bridging, holding the crowd | 5 levels |
 | Kiln Canyon | Leaving the ground: bouncers, rising air, long drops | 4 levels |
 | Glimmerdeep | Ground that exists only in the light | 3 levels |
-| Yesterlight | Time can be turned back, and nobody walks in the dark | 6 levels, a first test |
+| Yesterlight | Time can be turned back, and nobody walks in the dark | 12 levels |
 | Tidemill | Water that rises and falls on a rhythm you can read | Idea |
 | Windworks | Fans that push anyone in the air, sideways too | Idea |
 | Clockhouse | Doors that open while enough lanterns stand on a plate | Idea |
@@ -93,6 +93,8 @@ Aim for ten levels in each: three that teach, four that combine, two that are ha
 
 **The dark** is a wall that light opens. Lanterns turn round at its edge. If the light goes out while they are inside, they sit down and wait. Falling, being thrown and working all carry on, so there are ways in.
 
+**Cold lamps** hang unlit until the first lantern touches one, even one that is falling past. Then they burn for good, also after turning back. So a run that saves nobody can still leave light behind.
+
 The two ideas meet in the beacon. A real beacon lights the dark but stands in the way. Its echo lights the dark and lets everyone through.
 
 | Level | What it asks |
@@ -103,6 +105,12 @@ The two ideas meet in the beacon. A real beacon lights the dark but stands in th
 | Two at once | Leave yourself a light and a bridge in the same run |
 | Soft landing | Work done while everyone else is lost |
 | Stepping stones | Three runs, each carrying the light further |
+| Lamplighters | Throw somebody at the first lamp, and the rest follow |
+| Somebody goes first | The fallen light the bridge for their second try |
+| A light downstairs | Dig down for the light, then undo the digger but not the hole |
+| Not yet | Light opens one way and shuts another, so the echo has to come at the right moment |
+| Stairwell | No turning back: two lights, handed down the stairs |
+| All by yourself | A crowd of one, helped only by its own past |
 
 Ideas kept for later: a wall that vanishes when an echo ends, a crowd that is bright enough together, moths that follow the light, echoes you can stand on.
 

@@ -74,4 +74,28 @@ export const SOLUTIONS: Record<string, Cue[]> = {
     { id: 0, job: 'beacon', x: 274, dir: 1, t: 800 },
     { id: 0, job: 'turnback', t: 1400 },
   ],
+  'yester-7': [{ id: 0, job: 'bouncer', x: 204, dir: 1 }],
+  'yester-8': [
+    { id: 2, job: 'bridger', x: 376, dir: 1 },
+    { id: 0, job: 'turnback', t: 700 },
+  ],
+  'yester-9': [
+    { id: 0, job: 'delver', x: 110, dir: -1 },
+    { id: 0, job: 'turnback', t: 900 },
+  ],
+  'yester-10': [
+    { id: 0, job: 'beacon', x: 280, dir: 1, y: [194, 198], t: 560 },
+    { id: 0, job: 'turnback', t: 860 },
+  ],
+  'yester-11': [
+    { id: 0, job: 'beacon', state: 'wait' },
+    { id: 1, job: 'beacon', state: 'wait' },
+  ],
+  'yester-12': [
+    { id: 0, job: 'beacon', x: 194, dir: 1 },
+    { id: 0, job: 'turnback', t: 330 },
+    { id: 0, job: 'bridger', x: 298, dir: 1 },
+    { id: 0, job: 'popper', x: 445, dir: 1, y: [170, 174] },
+    { id: 0, job: 'turnback', t: 960 },
+  ],
 };

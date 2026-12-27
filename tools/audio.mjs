@@ -43,7 +43,7 @@ for (const world of ['fern', 'kiln', 'glimmer', 'yester'].filter((w) => !only ||
     console.log(`music ${world} at ${level}: peak ${r.peak} rms ${r.rms} clipped ${r.clip} low/mid/high ${r.bands} | ${r.env.join(' ')}`);
   }
 const at = { x: 0, y: 0, id: 1 };
-if (!only || only.includes('fx')) for (const e of [{ kind: 'open' }, { kind: 'spawn' }, { kind: 'assign', job: 'bridger' }, { kind: 'plank', n: 4 }, { kind: 'plank', n: 12 }, { kind: 'dig' }, { kind: 'clink' }, { kind: 'launch' }, { kind: 'land', drop: 40 }, { kind: 'open-drift' }, { kind: 'splat' }, { kind: 'sink' }, { kind: 'pop' }, { kind: 'turnback' }, { kind: 'fade' }, { kind: 'sit' }, { kind: 'home', saved: 3 }, { kind: 'goal' }, { kind: 'over', won: true }, { kind: 'over', won: false }, { ui: 'pick' }, { ui: 'tick' }, { ui: 'no' }, { ui: 'medal' }]) {
+if (!only || only.includes('fx')) for (const e of [{ kind: 'open' }, { kind: 'spawn' }, { kind: 'assign', job: 'bridger' }, { kind: 'plank', n: 4 }, { kind: 'plank', n: 12 }, { kind: 'dig' }, { kind: 'clink' }, { kind: 'launch' }, { kind: 'land', drop: 40 }, { kind: 'open-drift' }, { kind: 'splat' }, { kind: 'sink' }, { kind: 'pop' }, { kind: 'turnback' }, { kind: 'fade' }, { kind: 'sit' }, { kind: 'lamp' }, { kind: 'home', saved: 3 }, { kind: 'goal' }, { kind: 'over', won: true }, { kind: 'over', won: false }, { ui: 'pick' }, { ui: 'tick' }, { ui: 'no' }, { ui: 'medal' }]) {
   const r = await run({ event: { ...at, ...e }, sec: 4.5 });
   console.log(`fx ${JSON.stringify(e)}: peak ${r.peak} length ${(r.secs - 0.5).toFixed(2)}s clipped ${r.clip}`);
 }
