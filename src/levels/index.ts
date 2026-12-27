@@ -169,7 +169,8 @@ export const LEVELS: LevelDef[] = [
     terrain: [
       { kind: 'ground', pts: [[0, 206], [340, 206]], rough: 0 },
       { kind: 'ground', pts: [[340, 146], [640, 146]], rough: 0 },
-      { kind: 'rect', x: 0, y: 206, w: 640, h: 64, mat: steel },
+      { kind: 'rect', x: 0, y: 206, w: 640, h: 64 },
+      { kind: 'rect', x: 0, y: 211, w: 640, h: 9, mat: steel },
       { kind: 'rect', x: 474, y: 70, w: 34, h: 80, r: 5 },
     ],
     hatches: [{ x: 60, y: 150, dir: 1 }],
@@ -246,4 +247,33 @@ export const LEVELS: LevelDef[] = [
   },
 ];
 
-export const levelById = (id: string) => LEVELS.find((l) => l.id === id);
+export const levelById = (id: string) => (id === TOYBOX.id ? TOYBOX : LEVELS.find((l) => l.id === id));
+
+/** A playground with every job and no limits. Not part of the campaign and gives no medals. */
+export const TOYBOX: LevelDef = {
+  id: 'toybox',
+  name: 'Toy box',
+  world: 'fern',
+  hint: 'No limits and no medals. Try everything.',
+  size: [900, 270],
+  count: 40,
+  need: 1,
+  every: 45,
+  jobs: { climber: 99, drifter: 99, beacon: 99, bridger: 99, tunneler: 99, carver: 99, delver: 99, bouncer: 99, popper: 99 },
+  best: 40,
+  par: 999,
+  terrain: [
+    { kind: 'ground', pts: [[0, 150], [120, 154], [240, 150]] },
+    { kind: 'ground', pts: [[240, 206], [420, 210]] },
+    { kind: 'ground', pts: [[470, 206], [640, 204], [900, 208]] },
+    { kind: 'ellipse', x: 540, y: 190, rx: 40, ry: 34 },
+    { kind: 'rect', x: 620, y: 110, w: 90, h: 96, r: 8 },
+    { kind: 'rect', x: 640, y: 170, w: 50, h: 10, mat: steel },
+    { kind: 'rect', x: 300, y: 120, w: 110, h: 9, mat: glimmer },
+    { kind: 'poly', pts: [[410, 70], [540, 66], [560, 74], [520, 96], [440, 100]] },
+  ],
+  hatches: [{ x: 60, y: 96, dir: 1 }],
+  hearths: [{ x: 840, y: 206 }],
+  water: [{ x: 420, y: 222, w: 50, h: 48 }],
+  updrafts: [{ x: 250, y: 60, w: 44, h: 148 }],
+};
