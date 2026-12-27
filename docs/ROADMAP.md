@@ -24,7 +24,7 @@ Each step ends with something new to play. The order can change after every play
 ## Next: make it feel great
 
 - [ ] Playtest all 24 levels, then tune timing, crowd size and difficulty
-- [ ] Tighten the levels that luck can win: "One bright idea" (42% of random runs) and "Lights off" (11%)
+- [x] Rebuild the two levels that luck won too often: "One bright idea" (42% of random runs), now "Two bright ideas", and "Lights off" (11%). Both are under half a percent
 - [ ] Listen to the music and effects on real speakers. So far they have only been measured
 - [ ] Try it on real phones and laptops, for speed and for aiming with a finger
 - [ ] More idle life: lanterns that look around, bump into each other, cheer someone on

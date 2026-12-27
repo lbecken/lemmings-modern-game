@@ -33,10 +33,13 @@ export const SOLUTIONS: Record<string, Cue[]> = {
     { id: 0, job: 'carver', x: 458, dir: -1, y: [140, 150] },
     { id: 1, job: 'tunneler', x: 468, dir: 1, y: [140, 150] },
   ],
-  'kiln-4': [{ id: 0, job: 'popper', x: 234, dir: 1 }],
+  'kiln-4': [
+    { id: 0, job: 'popper', x: 301, dir: 1 },
+    { id: 1, job: 'popper', x: 485, dir: 1, y: [204, 208] },
+  ],
   'glimmer-1': [{ id: 0, job: 'beacon', x: 240, dir: 1 }],
   'glimmer-2': [
-    { id: 0, job: 'beacon' },
+    { id: 0, job: 'beacon', x: 424, dir: 1, y: [170, 174] },
     { id: 0, job: 'recall', t: 1100 },
   ],
   'glimmer-3': [
