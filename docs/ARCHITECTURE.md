@@ -82,7 +82,7 @@ The play area is about 240 rows high. Keep the ground above row 215 so that the 
 
 1. `sim/types.ts`: add it to `JOBS`, and a `State` if it has one.
 2. `sim/world.ts`: map the job to its state, then write what one tick of it does.
-3. `render/wickArt.ts` for the pose, `render/palette.ts` for the colour, `ui/icons.ts` for icon and text.
+3. `render/wickArt.ts` for the pose (`render/wickRig.ts` draws the figure from it), `render/palette.ts` for the colour, `ui/icons.ts` for icon and text.
 4. `tests/sim.test.ts`: one test for what it promises.
 
 TypeScript points out every table you have not filled in yet.

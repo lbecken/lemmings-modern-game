@@ -132,7 +132,7 @@ h1, h2, h3 { font-family: var(--display); font-weight: 400; line-height: 1.1; te
 .card .row { margin: 4px 0 0; }
 .card .big { box-shadow: inset 0 2px 0 #fffaf0, 0 5px 0 rgba(47, 27, 49, .45); background: var(--paper-2); font-size: 16px; padding-inline: 18px; }
 .card .big.hot { background: #ff7657; box-shadow: inset 0 2px 0 #ffb39e, 0 5px 0 #7d2436; }
-#hero { width: 120px; height: 120px; margin: -76px auto -14px; display: block; }
+#hero { width: 144px; height: 144px; margin: -98px auto -14px; display: block; }
 #results .card { overflow: visible; margin-top: 60px; text-align: center; }
 #results .row { justify-content: center; }
 .goals { display: grid; gap: 8px; padding: 0; margin: 0; list-style: none; text-align: left; }

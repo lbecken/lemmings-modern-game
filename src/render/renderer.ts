@@ -75,7 +75,7 @@ export class Renderer {
     if (!gl) throw new Error('WebGL2 is not available');
     this.gl = gl;
     this.hdr = !!gl.getExtension('EXT_color_buffer_float') || !!gl.getExtension('EXT_color_buffer_half_float');
-    const wa = new Atlas(2048, 7);
+    const wa = new Atlas(2048, 6.7);
     this.wicks = drawWicks(wa);
     wa.upload(gl);
     const pa = new Atlas(1024, 6);

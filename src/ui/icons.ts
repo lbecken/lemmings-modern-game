@@ -36,6 +36,6 @@ export const JOB_INFO: Record<Job, { name: string; text: string }> = {
   tunneler: { name: 'Tunneler', text: 'Digs straight ahead until it is through.' },
   carver: { name: 'Carver', text: 'Cuts a ramp downwards that others can walk.' },
   delver: { name: 'Delver', text: 'Digs straight down.' },
-  bouncer: { name: 'Bouncer', text: 'Folds up and throws everyone who steps or falls on it. Tap to call it back.' },
+  bouncer: { name: 'Bouncer', text: 'Stretches its wings tight and throws everyone who steps or falls on them. Tap to call it back.' },
   popper: { name: 'Popper', text: 'Goes off after a moment and takes a round bite out of the ground. It is lost.' },
 };

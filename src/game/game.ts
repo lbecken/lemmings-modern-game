@@ -148,7 +148,8 @@ export class Game {
     let score = Infinity;
     for (const w of this.world.wicks) {
       if (!isActive(w)) continue;
-      const d = Math.hypot(w.x - p.x, w.y - 6 - p.y);
+      // Anywhere from the feet to the face is a hit.
+      const d = Math.hypot(w.x - p.x, Math.max(0, Math.abs(w.y - 7 - p.y) - 5));
       if (d > reach) continue;
       const able = this.can(w);
       // Stay with the current one unless another is clearly closer: no flicker in a crowd.

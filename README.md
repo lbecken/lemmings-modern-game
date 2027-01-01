@@ -1,6 +1,6 @@
 # Wickfolk (working title)
 
-A crowd-guiding puzzle game. Small paper lanterns walk forwards and never stop to think. You hand out jobs (dig here, build there, stand still and shine) until enough of them reach home.
+A crowd-guiding puzzle game. Small moths, each with a lantern for a heart, walk forwards and never stop to think. You hand out jobs (dig here, build there, stand still and shine) until enough of them reach home.
 
 It belongs to the genre that *Lemmings* started in 1991, but it is its own game: its own characters, art, levels, music and rules. The name is a placeholder and lives in one file, `src/config.ts`.
 

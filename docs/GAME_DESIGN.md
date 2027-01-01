@@ -2,7 +2,7 @@
 
 ## 1. The idea in one minute
 
-A paper theatre, lit from behind. Small lanterns drop from a hatch and walk. They turn at walls, fall off edges and never stop. You can't steer them. You can only give one of them a job.
+A paper theatre, lit from behind. Small moths, each with a lantern for a heart, drop from a hatch and walk. They turn at walls, fall off edges and never stop. You can't steer them. You can only give one of them a job.
 
 Each lantern that gets home turns the backlight up. A level starts at dusk and, if you do well, ends in full daylight. The goal, the score and the mood are the same thing.
 
@@ -128,10 +128,12 @@ Ideas kept for later: a wall that vanishes when an echo ends, a crowd that is br
 Why it fits:
 
 - **Digging looks right.** The ground is a stack of paper sheets. When someone tunnels, all the inner edges are cut again around the hole.
-- **Lanterns are easy to read.** They glow, so they stand out from the ground. Their colour tells you their job, and icons say the same for anyone who can't rely on colour.
+- **The characters are easy to read.** A white mask over a dark cloak with a light in the chest stands out from any ground. Their colour tells you their job, and icons say the same for anyone who can't rely on colour.
 - **Light can be a rule.** Glimmerstone would feel random in another style. Here it is obvious.
 
-Characters are drawn as posed figures, 18 animations in all. They squash on landing, look where they are going, blink, fold flat as an accordion when they are bouncers, and inflate into sky lanterns when they drift. When one is lost the paper crumples, but its small light floats away.
+The characters are moths. Folded, the wings are a plain dark cloak. Open, they show a bright pattern in the colour of the job, so wings do most of the acting: they glide for a drifter, shine for a beacon, stretch into a trampoline for a bouncer, and wrap round whoever waits in the dark. When one is lost its small light floats away.
+
+They are drawn in code as posed figures, 19 animations in all. They squash on landing, look where they are going and blink. In the walk, a foot on the ground goes back exactly as fast as the body goes forward, so it never slides; a test checks this.
 
 ## 7. Sound
 

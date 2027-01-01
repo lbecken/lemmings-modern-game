@@ -6,7 +6,7 @@ import { seeded } from './backdrop';
 import { JOB_COLOR, PLAIN, type RGB, THEMES, hex } from './palette';
 import { Particles } from './particles';
 import type { Camera, Glow, Renderer } from './renderer';
-import type { Anim } from './wickArt';
+import { type Anim, STRIDE } from './wickArt';
 
 const TINTS = Object.fromEntries(Object.entries(JOB_COLOR).map(([k, v]) => [k, hex(v)])) as Record<Job, RGB>;
 const PLAIN_TINT = hex(PLAIN);
@@ -22,8 +22,8 @@ const STATE_JOB: Partial<Record<Wick['state'], Job>> = {
   carve: 'carver', delve: 'delver', fuse: 'popper', climb: 'climber', hoist: 'climber', drift: 'drifter',
 };
 /** Seconds one loop of each animation takes. */
-const LOOP: Record<Anim, number> = {
-  walk: 0.42, fall: 0.35, drift: 1.6, flight: 0.5, climb: 0.55, hoist: 0.27, beacon: 1.8, bouncer: 2.2, sproing: 0.4,
+export const LOOP: Record<Anim, number> = {
+  walk: STRIDE / K.TPS, fall: 0.35, drift: 1.6, flight: 0.5, climb: 0.55, hoist: 0.27, beacon: 1.8, bouncer: 2.2, sproing: 0.4,
   bridge: K.PLANK_TICKS / K.TPS, shrug: 0.73, wait: 2.6, tunnel: 0.42, carve: 0.42, delve: 0.42, fuse: K.POP_FUSE / K.TPS, home: 0.5, splat: 0.3, sink: 1,
 };
 const ONCE = new Set<Anim>(['hoist', 'shrug', 'fuse', 'splat', 'sproing']);
@@ -154,7 +154,7 @@ export class Stage {
       case 'splat':
       case 'lost':
       case 'sink': {
-        // The paper is spent, but the little light gets away.
+        // The moth is gone, but its little light gets away.
         this.fx.emit({ f: this.r.props.puff, x: e.x, y: e.y - 4, life: 0.6, s0: 0.5, s1: 1.3, alpha: 0.45 });
         this.fx.emit({ f: this.r.props.dot, x: e.x, y: e.y - 6, vy: -26, life: 2, s0: 1, s1: 0.4, tint: PLAIN_TINT, glow: 2, flat: 1, add: true, flutter: 9 });
         if (e.kind === 'splat') this.scraps(e.x, e.y - 2, 9, 60);
@@ -344,14 +344,14 @@ export class Stage {
           const home = w.state === 'home' ? Math.min(1, w.t / 26) : 0;
           const hot = w.state === 'fuse' ? 1 + (w.t / K.POP_FUSE) * 1.5 : w.state === 'beacon' ? 1.75 : 1.42;
           r.wickBatch.add(frames[Math.floor(k * frames.length) % frames.length]!, p.x, p.y - home * 3, {
-            flip: w.dir < 0, sx: 1 + sq, sy: 1 - sq, tint: this.tintOf(w), glow: hot, flat: 0.25, scale: 1 - home * 0.45, alpha: 1 - home * home,
+            flip: w.dir < 0, sx: 1 + sq, sy: 1 - sq, tint: this.tintOf(w), glow: hot, flat: 0.5, ink: 1.2, scale: 1 - home * 0.45, alpha: 1 - home * home,
           });
           // Pips over the head: lasting skills and queued jobs.
           const pips: RGB[] = [];
           if (w.climber && w.state !== 'climb') pips.push(TINTS.climber);
           if (w.drifter && w.state !== 'drift') pips.push(TINTS.drifter);
           if (w.next) pips.push(TINTS[w.next]);
-          pips.forEach((c, i) => r.propBatch.add(props.scrap, p.x + (i - (pips.length - 1) / 2) * 3.4, p.y - 16.5, { tint: c, scale: 0.62, rot: 0.7, flat: 1, glow: 1.1 }));
+          pips.forEach((c, i) => r.propBatch.add(props.scrap, p.x + (i - (pips.length - 1) / 2) * 3.4, p.y - 20, { tint: c, scale: 0.62, rot: 0.7, flat: 1, glow: 1.1 }));
         }
         r.wickBatch.flush(clip, ambient, this.lightTex());
       },
@@ -390,9 +390,9 @@ export class Stage {
     const { props, propBatch: b } = this.r;
     const p = at(w);
     const tint = o.job ? (o.ok ? TINTS[o.job] : RED) : WHITE;
-    b.add(props.reticle, p.x, p.y - 6.5, { tint, rot: this.time * 1.4 * this.motion, scale: 0.95, flat: 1, glow: 1.3 });
-    if (!o.ok && o.job) b.add(props.cross, p.x, p.y - 20, { tint: RED, flat: 1, scale: 0.7 });
-    if (o.ok && o.job) b.add(props.arrow, p.x, p.y - 20 - Math.abs(Math.sin(this.time * 5)) * 1.5, { tint, flat: 1, glow: 1.3, scale: 0.8 });
+    b.add(props.reticle, p.x, p.y - 7.5, { tint, rot: this.time * 1.4 * this.motion, scale: 1.1, flat: 1, glow: 1.3 });
+    if (!o.ok && o.job) b.add(props.cross, p.x, p.y - 23, { tint: RED, flat: 1, scale: 0.7 });
+    if (o.ok && o.job) b.add(props.arrow, p.x, p.y - 23 - Math.abs(Math.sin(this.time * 5)) * 1.5, { tint, flat: 1, glow: 1.3, scale: 0.8 });
     // Where light is a rule, show how far a new beacon would reach.
     if (o.ok && o.job === 'beacon' && (this.def.dark || this.def.world === 'glimmer'))
       for (let i = 0; i < 56; i++) {

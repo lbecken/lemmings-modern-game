@@ -18,6 +18,8 @@ export interface SpriteOpts {
   glow?: number;
   /** 0: lit by the scene. 1: always full brightness. */
   flat?: number;
+  /** Brightness of the ink layer. */
+  ink?: number;
 }
 
 /** Draws thousands of sprites from one atlas in a single call. */
@@ -36,7 +38,7 @@ export class Batch {
       gl,
       `layout(location=0) in vec4 aPos; layout(location=1) in vec4 aXf; layout(location=2) in vec4 aUv;
        layout(location=3) in vec4 aTint; layout(location=4) in vec4 aFx;
-       uniform vec4 uView; out vec2 vUv; out vec4 vTint; out vec2 vFx; out vec2 vScreen;
+       uniform vec4 uView; out vec2 vUv; out vec4 vTint; out vec3 vFx; out vec2 vScreen;
        void main(){
          vec2 c = vec2(gl_VertexID & 1, gl_VertexID >> 1);
          vec2 q = (c - aXf.yz) * aPos.zw;
@@ -46,14 +48,15 @@ export class Batch {
          vec2 clip = (w - uView.xy) * uView.zw;
          gl_Position = vec4(clip, 0, 1);
          vScreen = clip * .5 + .5;
-         vUv = mix(aUv.xy, aUv.zw, c); vTint = aTint; vFx = aFx.xy;
+         vUv = mix(aUv.xy, aUv.zw, c); vTint = aTint; vFx = aFx.xyz;
        }`,
-      `in vec2 vUv; in vec4 vTint; in vec2 vFx; in vec2 vScreen; out vec4 o;
+      `in vec2 vUv; in vec4 vTint; in vec3 vFx; in vec2 vScreen; out vec4 o;
        uniform sampler2D uGlass, uInk, uLight; uniform vec3 uAmbient;
        void main(){
-         vec4 g = texture(uGlass, vUv), k = texture(uInk, vUv);
+         // Lean towards the sharper drawing when it is scaled down.
+         vec4 g = texture(uGlass, vUv, -.7), k = texture(uInk, vUv, -.7);
          vec3 light = mix(uAmbient + .9 * (1.0 - exp(-texture(uLight, vScreen).rgb)), vec3(1), vFx.y);
-         vec3 col = g.rgb * vTint.rgb * vFx.x * (1.0 - k.a) + k.rgb * light;
+         vec3 col = g.rgb * vTint.rgb * vFx.x * (1.0 - k.a) + k.rgb * light * vFx.z;
          o = vec4(col, g.a * (1.0 - k.a) + k.a) * vTint.a;
        }`,
     );
@@ -80,7 +83,7 @@ export class Batch {
         o.rot ?? 0, o.flip ? 1 - f.ax : f.ax, f.ay, o.lean ?? 0,
         o.flip ? f.u1 : f.u0, f.v0, o.flip ? f.u0 : f.u1, f.v1,
         t[0], t[1], t[2], o.alpha ?? 1,
-        o.glow ?? 1, o.flat ?? 0, 0, 0,
+        o.glow ?? 1, o.flat ?? 0, o.ink ?? 1, 0,
       ],
       this.n++ * FLOATS,
     );

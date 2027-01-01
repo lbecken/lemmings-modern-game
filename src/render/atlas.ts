@@ -69,5 +69,7 @@ export class Atlas {
   upload(gl: GL): void {
     this.glassTex = canvasTexture(gl, this.glass, gl.CLAMP_TO_EDGE);
     this.inkTex = canvasTexture(gl, this.ink, gl.CLAMP_TO_EDGE);
+    // The card has its own copy now.
+    for (const c of [this.glass, this.ink]) c.width = c.height = 0;
   }
 }
